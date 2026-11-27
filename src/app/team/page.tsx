@@ -23,7 +23,7 @@ export default async function TeamPage() {
         {forms.length === 0 ? (
           <p className="text-sm text-stone-500">No forms yet.</p>
         ) : (
-          <table className="w-full text-left text-sm">
+          <table className="w-full text-left text-sm [&_td]:pr-3 [&_th]:pr-3">
             <thead className="text-xs uppercase text-stone-500">
               <tr>
                 <th className="py-2">Event</th>
