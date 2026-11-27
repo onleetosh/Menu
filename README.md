@@ -1,40 +1,30 @@
-<!--
-  Product 2 Spec Template
-  Copy everything in this file into the README.md of your Product 2 repository.
-  Walkthrough, examples, and AI prompts: https://github.com/464squad/IEL/tree/main/projects/product-2
-  Delete these instructions and the italic hints as you fill each section in.
-  Privacy: no customer names, contact info, prices/revenue, or anything your partner asked to keep private.
--->
+# Event Menu Selections
 
-# [Product Name]
+> A small web tool that collects a guest's event menu choices through a link and writes them straight onto the event in Tripleseat, so the events team stops retyping menus.
 
-> One line: what this is, and who it helps.
-
-**Partner:** [Business name, or a nickname like "a Bronx barbershop"] · **Partner's role:** [owner / manager]
-**Team:** [Your name(s)] · **Course:** CMP 464/343 Product 2 · **Last updated:** [date]
-**Live demo:** [deployment URL, video link, or "see Demo section"]
+**Partner:** a multi-location NYC restaurant group (private events team) · **Partner's role:** events manager
+**Team:** Tosh Sun · **Course:** CMP 464/343 Product 2 · **Last updated:** 2026-11-27
+**Live demo:** see [Demo](#9-demo)
 
 ---
 
 ## 1. About the Partner
 
-*What do they do, who are their customers, and what are they trying to grow or improve?*
-
-[Your answer]
+A restaurant group with several locations that hosts private events (rehearsal dinners, corporate dinners, birthdays, cocktail receptions). Events are booked and managed in **Tripleseat**. For most events the host has to pick the menu (starters, entrees, desserts) from a set menu before the event, and the events team must get those choices onto the event's menu/BEO so the kitchen can prep. The group wants to handle more private events without adding coordinator hours.
 
 ---
 
 ## 2. Discovery Log
 
-*One entry per conversation. Use the notes template from the Discovery Guide.*
+*Fill in from your conversation notes.*
 
-### Conversation #1 · [date] · [in person / phone] · with [role]
-- **Their goals:**
-- **How the work happens today:**
-- **Pain points** (how often · what it costs):
-- **Tools they use now:**
-- **What they've tried / wish existed:**
-- **Best quote:** "..."
+### Conversation #1 · [date] · [in person / phone] · with events manager
+- **Their goals:** book more private events without more admin time
+- **How the work happens today:** menu PDF emailed to the host → host replies by email/phone with picks → coordinator retypes picks into the Tripleseat event menu
+- **Pain points** (how often · what it costs): [from notes]
+- **Tools they use now:** Tripleseat, email, PDF menus
+- **What they've tried / wish existed:** [from notes]
+- **Best quote:** "[from notes]"
 
 ### Conversation #2 · [date] · …
 
@@ -42,26 +32,28 @@
 
 ## 3. Workflow Map (today)
 
-*Show how the work happens now, step by step. Mark 🔴 slow · 🔁 repetitive · ❌ error-prone · 🕳️ falls through the cracks. Use a Mermaid diagram or a photo.*
+🔴 slow · 🔁 repetitive · ❌ error-prone · 🕳️ falls through the cracks
 
 ```mermaid
 flowchart TD
-  A["Step 1"] --> B["Step 2 🔁"] --> C["Step 3 ❌"]
+  A["Event booked in Tripleseat"] --> B["Coordinator emails menu PDF to host 🔁"]
+  B --> C["Host replies by email / phone / marked-up PDF 🕳️"]
+  C --> D["Coordinator chases missing or unclear picks 🔴"]
+  D --> E["Coordinator retypes picks into Tripleseat menu/BEO ❌🔁"]
+  E --> F["Kitchen preps from BEO"]
 ```
 
 ---
 
 ## 4. Problem Statement
 
-> **When** [a specific moment that keeps happening],
-> **[partner] struggles to** [what goes wrong],
-> **which costs them** [time / money / stress, with numbers from discovery].
-> **This happens because** [root cause].
-> **Right now they** [current workaround], **but** [why it falls short].
+> **When** a private event is booked and the host needs to choose from a set menu,
+> **the events team struggles to** collect the host's choices in one clear format and get them onto the event in Tripleseat,
+> **which costs them** coordinator time on back-and-forth emails and retyping for every event, plus the risk of a wrong item reaching the kitchen.
+> **This happens because** menus go out as PDFs and answers come back as free-form replies that a person has to read and re-enter.
+> **Right now they** email the PDF and copy the reply into Tripleseat by hand, **but** replies are inconsistent, get lost in inboxes, and retyping causes mistakes.
 
-**They'll know this is solved when:** [something your partner could observe changing]
-
-*Check: written about your partner, not you. Facts come from your discovery notes. No solution words (app, website, platform, dashboard, AI, automate…).*
+**They'll know this is solved when:** a host's menu picks show up on the Tripleseat event and in the team inbox without anyone retyping them.
 
 ---
 
@@ -69,10 +61,12 @@ flowchart TD
 
 | Area | Today (existing) | Desired | Gap |
 |---|---|---|---|
-| | | | |
-| | | | |
+| Sending the menu | PDF attached to an email | A link with the event's menu as checkboxes | No structured form |
+| Collecting choices | Free-form email/phone replies | One submission with exact item names | Answers are inconsistent |
+| Updating Tripleseat | Coordinator retypes the picks | Picks written to the event automatically | Manual re-entry |
+| Team awareness | Searching inboxes | One clean summary email per submission | Easy to miss replies |
 
-**Solution type:** [use an existing tool better / automation / custom app / a mix]. *Why does this fit your partner?*
+**Solution type:** a mix: a small custom web app plus automation against tools they already use (Tripleseat API + email). It keeps Tripleseat as the system of record and only removes the copy/paste step.
 
 ---
 
@@ -80,68 +74,109 @@ flowchart TD
 
 | Feature (what it does) | Benefit for the partner | MVP or Later? |
 |---|---|---|
-| | | |
-| | | |
-| | | |
+| Team page: build a form for an event from a menu PDF (auto-extracted, then reviewed/edited) or a saved template | Reuses the menus they already have; no retyping item lists | MVP |
+| Guest link: menu items as checkboxes, one form per event | Hosts give clear, exact answers in one place | MVP |
+| On submit: write picks to the Tripleseat event, email the team a summary, log in SQLite | No re-entry, nothing lost, an audit trail | MVP |
+| Auto-create the form when an event is booked (Tripleseat webhook) | Zero manual steps | Later |
+| Quantities / per-guest counts, choice limits per course | Fits plated dinners with counts | Later |
 
 **MVP (2–3 features):**
--
+- Team form builder (PDF upload with review screen, or saved template), PIN-protected
+- Public guest form with checkboxes
+- Submission pipeline: Tripleseat update + team email + SQLite log
 
 **Later:**
--
+- Auto-trigger on booking, quantities/limits, multiple forms per event
 
 **Not doing:**
--
+- Payments, user accounts, parsing email replies
 
 ---
 
 ## 7. Tech Stack & Architecture
 
 ### Surface
-- **Surface:** [Web / Mobile / Desktop / CLI / Chat / Automation (+ simple interface)]
-- **Why:** *Where and how will your partner (or their customers) use it?*
+- **Surface:** Web (Next.js), with a server-side automation on submit
+- **Why:** the team works at a desk in Tripleseat; guests open a link on their phone. No install for anyone.
 
 ### Stack
 | Piece | Choice | Why |
 |---|---|---|
-| Front end / interface | | |
-| Back end / automation logic | | |
-| Data | | |
-| Outside services / APIs | | |
-| Hosting / where it runs | | |
+| Front end / interface | Next.js 15 (App Router) + React + Tailwind | One codebase for team page, guest page and API routes |
+| Back end / automation logic | Next.js API routes (Node runtime) | Submission handler runs Tripleseat update + email in one request |
+| Data | SQLite (`better-sqlite3`), file at `data/app.db` | Zero-setup local DB for templates, forms and submission log |
+| PDF extraction | `pdf-parse` v2 + heuristic parser (`src/lib/menu-parse.ts`) | Turns their existing menu PDFs into editable items |
+| Outside services / APIs | Tripleseat REST API v1 (OAuth 2.0), Resend (SendGrid fallback) | Write picks to the event; send the team summary |
+| Hosting / where it runs | Local / any Node host (needs a writable disk for SQLite) | Simple MVP; Render/Fly with a volume later |
+| Access control | Shared team PIN → signed httpOnly cookie (middleware) | "Private but simple", no accounts |
 
 ### Architecture
-*Show how a trigger or request flows through the system.*
 
 ```mermaid
 flowchart LR
-  T["Trigger / user"] --> L["Logic: ..."] --> D[("Data: ...")]
-  L --> A["Action: ..."]
+  subgraph Team["Events team (PIN)"]
+    T1["/team: upload PDF or pick template"] --> T2["Review / edit items"] --> T3["Publish → /f/:slug"]
+  end
+  T1 -- "POST /api/team/parse-pdf" --> P["pdf-parse + menu parser"]
+  T3 -- "POST /api/team/forms" --> D[("SQLite: templates, forms, submissions")]
+  G["Guest opens /f/:slug"] --> GF["Checkbox form"]
+  GF -- "POST /api/forms/:slug/submit" --> S["Submission handler"]
+  S --> D
+  S -- "OAuth 2.0 · GET + PUT /v1/events/:id.json" --> TS["Tripleseat event menu"]
+  S -- "Resend / SendGrid" --> E["Team inbox: summary email"]
 ```
+
+#### How the Tripleseat write works
+- Token: `TRIPLESEAT_ACCESS_TOKEN`, or refresh-token grant (rotated token stored in SQLite), or `client_credentials`.
+- `applySelectionsToEvent` (`src/lib/tripleseat.ts`) reads the event, replaces a delimited `--- Guest menu selections ---` block in the configured event field (`TRIPLESEAT_MENU_FIELD`), `PUT`s it back, then re-reads the event to confirm the change.
+- Safety: when `TRIPLESEAT_TEST_EVENT_ID` is set, writes to any other event are refused. `TRIPLESEAT_DRY_RUN=1` logs the payload instead of calling Tripleseat.
+- Tripleseat's full endpoint reference is only inside the account (Settings → API → Documentation). New OAuth apps are read-only until Tripleseat approves write scopes ("Request Expanded Access").
+
+### Run it locally
+
+```bash
+npm install
+cp .env.example .env.local   # fill in TEAM_PIN, Tripleseat and email values
+npm run db:seed              # optional: two sample menu templates
+npm run dev                  # http://localhost:3000/team
+```
+
+`samples/sample-menu.pdf` is a test menu for the PDF upload path.
+
+### Project layout
+| Path | What |
+|---|---|
+| `src/app/team` | Team page + PIN login |
+| `src/app/f/[slug]` | Guest form page |
+| `src/app/api/team/*` | PIN-protected APIs: parse PDF, templates, forms |
+| `src/app/api/forms/[slug]/submit` | Guest submission → Tripleseat + email + log |
+| `src/lib` | SQLite, Tripleseat client, email, PDF parser |
+| `src/middleware.ts` | PIN gate for `/team` and `/api/team` |
 
 ---
 
 ## 8. Solution Brief (for your partner)
 
-*One page, written in **plain language**: no tech jargon. You should be able to hand this to your partner.*
+**The problem we heard:** getting a host's menu picks means emailing a PDF, chasing a reply, and retyping it into Tripleseat for every event.
 
-**The problem we heard:** [1–2 sentences, in their words]
+**What we're building:** a link you send the host. They tick their menu choices and press submit; the choices land on the event in Tripleseat and in your inbox.
 
-**What we're building:** [1–2 sentences]
+**How it will help:** no retyping, no digging through email threads, and the kitchen sees the exact item names the host chose.
 
-**How it will help:** [time saved, money saved, fewer mistakes]
+**What you'll need to do:** for each event, enter the Tripleseat event number, upload the menu PDF (or pick a saved menu), check the items, and send the link.
 
-**What you'll need to do:** [e.g. "fill out a form when a customer books" / "nothing, it runs automatically"]
-
-**What it won't do (yet):** [scope limits]
+**What it won't do (yet):** start automatically when an event is booked, take payments, handle more than one form per event, or read email replies.
 
 ---
 
 ## 9. Demo
 
-*Screenshots, a GIF, a video (under 2 min), or a live link. For automations, show the whole flow from trigger to result.*
+*Full loop: create form → guest submits → menu updated in Tripleseat + email arrives.* Screenshots in `docs/demo/`.
 
-![Screenshot](screenshot.png)
+1. Team creates a form from the menu PDF and reviews the items
+2. Guest opens the link and submits selections
+3. Tripleseat test event shows the selections block
+4. Team inbox receives the summary email
 
 ---
 
@@ -149,8 +184,8 @@ flowchart LR
 
 **Date and format:** [in person / video call]
 
-- "Quote 1"
-- "Quote 2"
+- "[Quote 1]"
+- "[Quote 2]"
 
 **What worked:**
 **What didn't / was confusing:**
@@ -160,12 +195,12 @@ flowchart LR
 
 ## 11. Team *(pairs only)*
 
-| Teammate | What I did (discovery, features, files) |
-|---|---|
-| | |
+Solo project.
 
 ---
 
 ## 12. What We Learned
 
-*What you didn't know at first, how you figured it out (which tools, tutorials and AI), where the AI got it wrong, and what you'd do differently.*
+- Tripleseat moved to OAuth 2.0 and new apps are read-only by default; write access must be requested, which affects timelines for any integration.
+- Menu PDFs are not structured data: extraction gets most items, but a human review step before publishing is essential.
+- [Add your own reflections: what the AI got wrong, what you'd do differently.]
