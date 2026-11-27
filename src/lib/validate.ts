@@ -1,0 +1,25 @@
+import type { MenuItem } from "./types";
+import { slugify } from "./menu-parse";
+
+export function cleanItems(input: unknown): MenuItem[] {
+  if (!Array.isArray(input)) return [];
+  const seen = new Set<string>();
+  const out: MenuItem[] = [];
+  for (const raw of input) {
+    if (!raw || typeof raw !== "object") continue;
+    const r = raw as Record<string, unknown>;
+    const name = String(r.name ?? "").trim().slice(0, 120);
+    if (!name) continue;
+    const category = String(r.category ?? "").trim().slice(0, 60) || undefined;
+    const description = String(r.description ?? "").trim().slice(0, 300) || undefined;
+    let id = String(r.id ?? "").trim() || slugify(`${category ?? "item"}-${name}`);
+    while (seen.has(id)) id = `${id}-${out.length + 1}`;
+    seen.add(id);
+    out.push({ id, name, ...(category ? { category } : {}), ...(description ? { description } : {}) });
+  }
+  return out;
+}
+
+export function appBaseUrl(req: Request): string {
+  return process.env.APP_BASE_URL?.replace(/\/$/, "") || new URL(req.url).origin;
+}
