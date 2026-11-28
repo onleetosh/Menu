@@ -81,7 +81,7 @@ flowchart TD
 | Quantities / per-guest counts, choice limits per course | Fits plated dinners with counts | Later |
 
 **MVP (2–3 features):**
-- Team form builder (PDF upload with review screen, or saved template), PIN-protected
+- Team form builder (PDF upload with review screen, or saved template), no login (open team page)
 - Public guest form with checkboxes
 - Submission pipeline: Tripleseat update + team email + SQLite log
 
@@ -108,13 +108,13 @@ flowchart TD
 | PDF extraction | `pdf-parse` v2 + heuristic parser (`src/lib/menu-parse.ts`) | Turns their existing menu PDFs into editable items |
 | Outside services / APIs | Tripleseat REST API v1 (OAuth 2.0), Resend (SendGrid fallback) | Write picks to the event; send the team summary |
 | Hosting / where it runs | Vercel + Turso (or Render with a disk via `render.yaml`) | Free tiers; no server to manage |
-| Access control | Shared team PIN → signed httpOnly cookie (middleware) | "Private but simple", no accounts |
+| Access control | None for now: `/team` is open to anyone with the URL | PIN login removed until agreed with the partner |
 
 ### Architecture
 
 ```mermaid
 flowchart LR
-  subgraph Team["Events team (PIN)"]
+  subgraph Team["Events team"]
     T1["/team: upload PDF or pick template"] --> T2["Review / edit items"] --> T3["Create Menu Form → /f/:slug"]
   end
   T1 -- "POST /api/team/parse-pdf" --> P["pdf-parse + menu parser"]
@@ -137,7 +137,7 @@ flowchart LR
 
 ```bash
 npm install
-cp .env.example .env.local   # fill in TEAM_PIN, Tripleseat and email values
+cp .env.example .env.local   # optional: Turso, Tripleseat and email values
 npm run db:seed              # optional: two sample menu templates
 npm run dev                  # http://localhost:3000/team
 ```
@@ -153,24 +153,23 @@ npm run dev                  # http://localhost:3000/team
    turso db tokens create menu-selections   # TURSO_AUTH_TOKEN
    ```
 2. In Vercel, **Add New → Project**, import this repo, choose the `devin` branch for Production (or merge first). `vercel.json` sets the framework to Next.js (Vercel can't detect it when the production branch has no app code).
-3. Under **Settings → Environment Variables** set `TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN`, `TEAM_PIN`, `SESSION_SECRET` (`openssl rand -hex 32`), `TRIPLESEAT_DRY_RUN=1`, and optionally `APP_BASE_URL` (your Vercel domain), the Tripleseat values and the email values (`RESEND_API_KEY` or `SENDGRID_API_KEY`, `EMAIL_FROM` on a verified domain, `TEAM_EMAIL`). Then deploy.
+3. Under **Settings → Environment Variables** set `TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN`, `TRIPLESEAT_DRY_RUN=1`, and optionally `APP_BASE_URL` (your Vercel domain), the Tripleseat values and the email values (`RESEND_API_KEY` or `SENDGRID_API_KEY`, `EMAIL_FROM` on a verified domain, `TEAM_EMAIL`). Then deploy.
 4. Tables are created on the first request. To add the sample templates, run once from your machine with the Turso values set: `TURSO_DATABASE_URL=… TURSO_AUTH_TOKEN=… npm run db:seed`.
 
-Menu PDF uploads are capped at 4 MB because Vercel functions reject request bodies over 4.5 MB. PIN-lockout counters are stored in the database too, so they hold across Vercel's serverless instances.
+Menu PDF uploads are capped at 4 MB because Vercel functions reject request bodies over 4.5 MB.
 
 ### Deploy on Render
 
-`render.yaml` is a Render Blueprint: in Render, **New → Blueprint**, pick this repo and the `devin` branch. It creates one Node web service (Starter plan, since SQLite needs the 1 GB persistent disk at `/var/data`). Render generates `SESSION_SECRET` and prompts for `TEAM_PIN` and the Tripleseat/email secrets. Tripleseat starts in dry-run (`TRIPLESEAT_DRY_RUN=1`). Guest links use Render's URL unless `APP_BASE_URL` is set. To load the sample templates, run `npm run db:seed` once from the service's Shell tab.
+`render.yaml` is a Render Blueprint: in Render, **New → Blueprint**, pick this repo and the `devin` branch. It creates one Node web service (Starter plan, since SQLite needs the 1 GB persistent disk at `/var/data`). Render prompts for the Tripleseat/email secrets. Tripleseat starts in dry-run (`TRIPLESEAT_DRY_RUN=1`). Guest links use Render's URL unless `APP_BASE_URL` is set. To load the sample templates, run `npm run db:seed` once from the service's Shell tab.
 
 ### Project layout
 | Path | What |
 |---|---|
-| `src/app/team` | Team page + PIN login |
+| `src/app/team` | Team page |
 | `src/app/f/[slug]` | Guest form page |
-| `src/app/api/team/*` | PIN-protected APIs: parse PDF, templates, forms |
+| `src/app/api/team/*` | Team APIs: parse PDF, templates, forms |
 | `src/app/api/forms/[slug]/submit` | Guest submission → Tripleseat + email + log |
 | `src/lib` | SQLite, Tripleseat client, email, PDF parser |
-| `src/middleware.ts` | PIN gate for `/team` and `/api/team` |
 
 ---
 
