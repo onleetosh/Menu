@@ -65,7 +65,9 @@ const COURSE = /^(\d)\s*[-–—]\s*course\b\s*(.*)$/i;
 const CHOOSE = /\(?\s*(?:choose|select|pick)\s+(\d+|one|two|three|four)\s*\)?/i;
 const CHOICE_OF = /\bchoice of\b(?:\s+(\d+|one|two|three|four)\b)?|\bchoose (\d+|one|two|three|four)\b/i;
 const DISH_NOTE = /^served\b|\bwith (?:your |a )?choice\b/i;
-const SECTION_NOTE = /^(?:served|all|includes|available)\b/i;
+/** Sentence-like instructions ("All proteins served with sauce", "Each entrée comes with a side"). */
+const isSectionNote = (line: string) =>
+  line.split(/\s+/).length >= 5 && /\b(?:served|comes?|includes?|are|is|available|ordered)\b/i.test(line);
 const DISH_PRICE = /\s+\$?\d+(?:\.\d{2})?\s*(?:pp|per person)?$/i;
 const PAGE_COUNT = /^\d+\s+of\s+\d+$/i;
 const TABLE_HEADER = /^qty\b.*\btotal$/i;
@@ -102,6 +104,7 @@ function splitItem(line: string): { name: string; description?: string } {
 function parsePackageMenu(text: string): MenuItem[] {
   const items: MenuItem[] = [];
   const keys = new Set<string>();
+  const unbulleted = new Set<string>();
   let sectionBulleted = false; // once a section uses bullets, its unbulleted lines are notes
   let category: string | undefined;
   let selectable = false;
@@ -164,7 +167,9 @@ function parsePackageMenu(text: string): MenuItem[] {
         continue;
       }
       const continuation = /^[a-z]/.test(line) && selectable && items.at(-1)?.category === category;
-      const listIntro = /:$/.test(line) || (!continuation && !DISH_NOTE.test(line));
+      const listIntro = continuation
+        ? /:$/.test(line) && !DISH_NOTE.test(line)
+        : /:$/.test(line) || !DISH_NOTE.test(line);
       if (lastPkg && listIntro && CHOICE_OF.test(line)) {
         if (pkg) pkg.description = pkg.description ? `${pkg.description}; ${line}` : line;
         pkg = undefined;
@@ -179,10 +184,17 @@ function parsePackageMenu(text: string): MenuItem[] {
     }
 
     if (!selectable) continue;
-    if (bullet) sectionBulleted = true;
-    if (bullet || (!sectionBulleted && /^[A-Z]/.test(line) && !SECTION_NOTE.test(line))) {
+    if (bullet && !sectionBulleted) {
+      sectionBulleted = true;
+      // Unbulleted lines seen before the section's first bullet were instructions, not dishes.
+      for (let i = items.length - 1; i >= 0 && items[i].category === category; i--) {
+        if (unbulleted.has(items[i].id)) items.splice(i, 1);
+      }
+    }
+    if (bullet || (!sectionBulleted && /^[A-Z]/.test(line) && !isSectionNote(line))) {
       const { name, description } = splitItem(line.replace(DISH_PRICE, "").replace(/[\s.\-–—]+$/, ""));
-      if (name) add({ name, category, ...(description ? { description } : {}) });
+      const added = name ? add({ name, category, ...(description ? { description } : {}) }) : undefined;
+      if (added && !bullet) unbulleted.add(added.id);
     } else if (/^[a-z]/.test(line) && items.at(-1)?.category === category) {
       const prev = items[items.length - 1];
       prev.description = prev.description ? `${prev.description} ${line}` : line;
