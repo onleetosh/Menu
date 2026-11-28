@@ -38,6 +38,7 @@ function open(): Database.Database {
       guest_name TEXT NOT NULL,
       guest_email TEXT NOT NULL,
       selections_json TEXT NOT NULL,
+      notes TEXT NOT NULL DEFAULT '',
       tripleseat_status TEXT NOT NULL DEFAULT 'pending',
       tripleseat_detail TEXT NOT NULL DEFAULT '',
       email_status TEXT NOT NULL DEFAULT 'pending',
@@ -45,6 +46,10 @@ function open(): Database.Database {
       created_at TEXT NOT NULL DEFAULT (datetime('now'))
     );
   `);
+  const cols = db.prepare("PRAGMA table_info(submissions)").all() as { name: string }[];
+  if (!cols.some((c) => c.name === "notes")) {
+    db.exec("ALTER TABLE submissions ADD COLUMN notes TEXT NOT NULL DEFAULT ''");
+  }
   return db;
 }
 
@@ -70,6 +75,7 @@ type SubmissionRow = {
   guest_name: string;
   guest_email: string;
   selections_json: string;
+  notes: string;
   tripleseat_status: string;
   tripleseat_detail: string;
   email_status: string;
@@ -101,6 +107,7 @@ const toSubmission = (r: SubmissionRow): Submission => ({
   guestName: r.guest_name,
   guestEmail: r.guest_email,
   selections: JSON.parse(r.selections_json),
+  notes: r.notes,
   tripleseatStatus: r.tripleseat_status,
   tripleseatDetail: r.tripleseat_detail,
   emailStatus: r.email_status,
@@ -165,12 +172,20 @@ export function createSubmission(input: {
   guestName: string;
   guestEmail: string;
   selections: MenuItem[];
+  notes?: string;
 }): number {
   const res = db()
     .prepare(
-      "INSERT INTO submissions (form_id, event_id, guest_name, guest_email, selections_json) VALUES (?, ?, ?, ?, ?)",
+      "INSERT INTO submissions (form_id, event_id, guest_name, guest_email, selections_json, notes) VALUES (?, ?, ?, ?, ?, ?)",
     )
-    .run(input.formId, input.eventId, input.guestName, input.guestEmail, JSON.stringify(input.selections));
+    .run(
+      input.formId,
+      input.eventId,
+      input.guestName,
+      input.guestEmail,
+      JSON.stringify(input.selections),
+      input.notes ?? "",
+    );
   return Number(res.lastInsertRowid);
 }
 

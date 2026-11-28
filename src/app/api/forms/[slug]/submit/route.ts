@@ -29,7 +29,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ slug: s
     return NextResponse.json({ error: "Select at least one menu item" }, { status: 400 });
   }
 
-  const submissionId = createSubmission({ formId: form.id, eventId: form.eventId, guestName, guestEmail, selections });
+  const submissionId = createSubmission({ formId: form.id, eventId: form.eventId, guestName, guestEmail, selections, notes });
 
   let tripleseatStatus = "failed";
   let tripleseatDetail = "";

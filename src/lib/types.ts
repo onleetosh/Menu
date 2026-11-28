@@ -29,6 +29,7 @@ export type Submission = {
   guestName: string;
   guestEmail: string;
   selections: MenuItem[];
+  notes: string;
   tripleseatStatus: string;
   tripleseatDetail: string;
   emailStatus: string;
