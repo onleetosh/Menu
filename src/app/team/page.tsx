@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { headers } from "next/headers";
 import FormBuilder from "@/components/FormBuilder";
 import { listForms, listSubmissions, listTemplates } from "@/lib/db";
@@ -43,7 +44,9 @@ export default async function TeamPage() {
                     <td>{f.title}</td>
                     <td>{f.items.length}</td>
                     <td>
-                      {subs.length}
+                      <Link href={`/team/events/${f.eventId}`} className="underline">
+                        {subs.length} · View
+                      </Link>
                       {last && (
                         <span className="block text-xs text-stone-500">
                           Tripleseat: {last.tripleseatStatus} · Email: {last.emailStatus}
