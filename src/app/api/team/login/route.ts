@@ -10,18 +10,20 @@ function clientKey(req: Request): string {
 }
 
 export async function POST(req: Request) {
-  const key = clientKey(req);
-  const entry = failures.get(key);
-  if (entry && entry.count >= MAX_FAILURES && entry.until > Date.now()) {
-    return NextResponse.json({ error: "Too many attempts. Try again in 15 minutes." }, { status: 429 });
-  }
   const { pin } = (await req.json().catch(() => ({}))) as { pin?: string };
   if (!teamAuthConfigured()) {
     return NextResponse.json({ error: "Set TEAM_PIN and a random SESSION_SECRET in .env.local" }, { status: 500 });
   }
+  // Check and record the attempt with no await in between so overlapping requests can't share a count.
+  const key = clientKey(req);
+  const now = Date.now();
+  const entry = failures.get(key);
+  const active = entry && entry.until > now ? entry : undefined;
+  if (active && active.count >= MAX_FAILURES) {
+    return NextResponse.json({ error: "Too many attempts. Try again in 15 minutes." }, { status: 429 });
+  }
   if (pin !== process.env.TEAM_PIN) {
-    const count = entry && entry.until > Date.now() ? entry.count + 1 : 1;
-    failures.set(key, { count, until: Date.now() + LOCKOUT_MS });
+    failures.set(key, { count: (active?.count ?? 0) + 1, until: now + LOCKOUT_MS });
     return NextResponse.json({ error: "Wrong PIN" }, { status: 401 });
   }
   failures.delete(key);
