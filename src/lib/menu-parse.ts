@@ -66,8 +66,13 @@ const CHOOSE = /\(?\s*(?:choose|select|pick)\s+(\d+|one|two|three|four)\s*\)?/i;
 const CHOICE_OF = /\bchoice of\b(?:\s+(\d+|one|two|three|four)\b)?|\bchoose (\d+|one|two|three|four)\b/i;
 const DISH_NOTE = /^served\b|\bwith (?:your |a )?choice\b/i;
 /** Sentence-like instructions ("All proteins served with sauce", "Each entrée comes with a side"). */
-const isSectionNote = (line: string) =>
-  line.split(/\s+/).length >= 5 && /\b(?:served|comes?|includes?|are|is|available|ordered)\b/i.test(line);
+const isSectionNote = (line: string) => {
+  const head = splitItem(line).name; // ignore a dish's own "- served with ..." description
+  return (
+    /^(?:available|ask|please|upon|each|per|subject)\b/i.test(head) ||
+    (head.split(/\s+/).length >= 5 && /\b(?:served|comes?|includes?|are|is|available|ordered)\b/i.test(head))
+  );
+};
 const DISH_PRICE = /\s+\$?\d+(?:\.\d{2})?\s*(?:pp|per person)?$/i;
 const PAGE_COUNT = /^\d+\s+of\s+\d+$/i;
 const TABLE_HEADER = /^qty\b.*\btotal$/i;
@@ -188,7 +193,9 @@ function parsePackageMenu(text: string): MenuItem[] {
       sectionBulleted = true;
       // Unbulleted lines seen before the section's first bullet were instructions, not dishes.
       for (let i = items.length - 1; i >= 0 && items[i].category === category; i--) {
-        if (unbulleted.has(items[i].id)) items.splice(i, 1);
+        if (!unbulleted.has(items[i].id)) continue;
+        const [gone] = items.splice(i, 1);
+        keys.delete([gone.category, gone.name, gone.description].join("|").toLowerCase());
       }
     }
     if (bullet || (!sectionBulleted && /^[A-Z]/.test(line) && !isSectionNote(line))) {
