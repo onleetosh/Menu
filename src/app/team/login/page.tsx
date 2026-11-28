@@ -24,7 +24,8 @@ function LoginForm() {
       setError((await res.json()).error ?? "Login failed");
       return;
     }
-    router.replace(params.get("next") || "/team");
+    const next = params.get("next") ?? "";
+    router.replace(/^\/(?![/\\])/.test(next) ? next : "/team");
     router.refresh();
   }
 
