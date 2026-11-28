@@ -152,7 +152,7 @@ npm run dev                  # http://localhost:3000/team
    turso db show menu-selections --url      # TURSO_DATABASE_URL (libsql://…)
    turso db tokens create menu-selections   # TURSO_AUTH_TOKEN
    ```
-2. In Vercel, **Add New → Project**, import this repo, choose the `devin` branch for Production (or merge first). The framework is detected as Next.js; no `vercel.json` is needed.
+2. In Vercel, **Add New → Project**, import this repo, choose the `devin` branch for Production (or merge first). `vercel.json` sets the framework to Next.js (Vercel can't detect it when the production branch has no app code).
 3. Under **Settings → Environment Variables** set `TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN`, `TEAM_PIN`, `SESSION_SECRET` (`openssl rand -hex 32`), `TRIPLESEAT_DRY_RUN=1`, and optionally `APP_BASE_URL` (your Vercel domain), the Tripleseat values and the email values (`RESEND_API_KEY` or `SENDGRID_API_KEY`, `EMAIL_FROM` on a verified domain, `TEAM_EMAIL`). Then deploy.
 4. Tables are created on the first request. To add the sample templates, run once from your machine with the Turso values set: `TURSO_DATABASE_URL=… TURSO_AUTH_TOKEN=… npm run db:seed`.
 
