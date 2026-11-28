@@ -134,7 +134,22 @@ export default function FormBuilder({ templates }: { templates: MenuTemplate[] }
           </fieldset>
 
           {source === "pdf" ? (
-            <input type="file" accept="application/pdf" aria-label="Menu PDF" onChange={(e) => setFile(e.target.files?.[0] ?? null)} className="text-sm" />
+            // Folder icon replaces the browser's "Choose file" button; the real file input is visually hidden inside the label.
+            <label className="flex w-fit cursor-pointer items-center gap-2 text-sm" title="Choose a menu PDF">
+              <input
+                type="file"
+                accept="application/pdf"
+                aria-label="Menu PDF"
+                onChange={(e) => setFile(e.target.files?.[0] ?? null)}
+                className="sr-only"
+              />
+              <span className="flex h-10 w-10 items-center justify-center rounded-md border border-stone-300 bg-white text-stone-700 hover:bg-stone-50">
+                <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+                  <path strokeLinejoin="round" d="M3 6.5A1.5 1.5 0 0 1 4.5 5h4.38a1.5 1.5 0 0 1 1.06.44L11.5 7h8A1.5 1.5 0 0 1 21 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5z" />
+                </svg>
+              </span>
+              <span className="text-stone-600">{file ? file.name : "Choose a menu PDF"}</span>
+            </label>
           ) : (
             <select className="input" value={templateId} onChange={(e) => setTemplateId(Number(e.target.value))} aria-label="Template">
               {templates.map((t) => (
