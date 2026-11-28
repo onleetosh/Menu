@@ -130,10 +130,53 @@ export function mergeMenuBlock(existing: string, block: string): string {
 
 export type ApplyResult = { status: "updated" | "dry_run"; detail: string };
 
+const DEFAULT_MENU_SELECTIONS_PATH = "/v1/events/{eventId}/menu_selections.json";
+
 /**
- * Writes the guest's selections to the event's menu in Tripleseat.
- * Write target is TRIPLESEAT_MENU_FIELD on the event (PUT /v1/events/:id.json),
- * keeping any existing text in that field.
+ * Builds the Menu Selections payload. Endpoint and body shape are unconfirmed until checked against
+ * the account's API docs (Settings → API → Documentation); adjust TRIPLESEAT_MENU_SELECTIONS_PATH / this shape then.
+ */
+export function buildMenuSelectionsPayload(items: MenuItem[], guestName: string, notes?: string) {
+  const unmapped = items.filter((it) => !it.tripleseatItemId).map((it) => it.name);
+  const note = [`Guest: ${guestName}`, notes && `Notes: ${notes}`].filter(Boolean).join(" | ");
+  return {
+    unmapped,
+    body: {
+      menu_selections: items
+        .filter((it) => it.tripleseatItemId)
+        .map((it) => ({ menu_item_id: Number(it.tripleseatItemId), quantity: 1, notes: note })),
+    },
+  };
+}
+
+async function applyToMenuSelections(
+  eventId: string,
+  items: MenuItem[],
+  guestName: string,
+  notes?: string,
+): Promise<ApplyResult> {
+  const path = (process.env.TRIPLESEAT_MENU_SELECTIONS_PATH || DEFAULT_MENU_SELECTIONS_PATH).replace(
+    "{eventId}",
+    eventId,
+  );
+  const { unmapped, body } = buildMenuSelectionsPayload(items, guestName, notes);
+  if (unmapped.length) {
+    throw new TripleseatError(`No Tripleseat item ID set for: ${unmapped.join(", ")}`);
+  }
+  if (process.env.TRIPLESEAT_DRY_RUN === "1") {
+    return { status: "dry_run", detail: `POST ${path}\n${JSON.stringify(body, null, 2)}` };
+  }
+  await request("POST", path, body);
+  return {
+    status: "updated",
+    detail: `Added ${body.menu_selections.length} items to Menu Selections on event ${eventId}`,
+  };
+}
+
+/**
+ * Writes the guest's selections to the event in Tripleseat.
+ * TRIPLESEAT_WRITE_MODE=menu_selections adds each item (by Tripleseat item ID) to the event's Menu Selections;
+ * otherwise a text block is kept in TRIPLESEAT_MENU_FIELD on the event (PUT /v1/events/:id.json).
  */
 export async function applySelectionsToEvent(
   eventId: string,
@@ -144,6 +187,9 @@ export async function applySelectionsToEvent(
   const testEventId = process.env.TRIPLESEAT_TEST_EVENT_ID;
   if (testEventId && testEventId !== eventId) {
     throw new TripleseatError(`Refusing to write to event ${eventId}: only test event ${testEventId} is allowed`);
+  }
+  if (process.env.TRIPLESEAT_WRITE_MODE === "menu_selections") {
+    return applyToMenuSelections(eventId, items, guestName, notes);
   }
 
   const field = process.env.TRIPLESEAT_MENU_FIELD || "menu_notes";

@@ -129,6 +129,7 @@ flowchart LR
 #### How the Tripleseat write works
 - Token: `TRIPLESEAT_ACCESS_TOKEN`, or refresh-token grant (rotated token stored in SQLite), or `client_credentials`.
 - `applySelectionsToEvent` (`src/lib/tripleseat.ts`) reads the event, replaces a delimited `--- Guest menu selections ---` block in the configured event field (`TRIPLESEAT_MENU_FIELD`), `PUT`s it back, then re-reads the event to confirm the change.
+- Menu Selections mode (`TRIPLESEAT_WRITE_MODE=menu_selections`): staff enter each item's Tripleseat item ID (from Settings → Menus) in the review editor; on submit, each selected item is `POST`ed to the event's Menu Selections (`TRIPLESEAT_MENU_SELECTIONS_PATH`). The endpoint and body shape are unconfirmed until checked against the account's API docs; submissions with unmapped items are rejected with a clear status rather than partially written.
 - Safety: when `TRIPLESEAT_TEST_EVENT_ID` is set, writes to any other event are refused. `TRIPLESEAT_DRY_RUN=1` logs the payload instead of calling Tripleseat.
 - Tripleseat's full endpoint reference is only inside the account (Settings → API → Documentation). New OAuth apps are read-only until Tripleseat approves write scopes ("Request Expanded Access").
 
