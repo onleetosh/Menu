@@ -3,6 +3,7 @@ import { headers } from "next/headers";
 import FormBuilder from "@/components/FormBuilder";
 import { listForms, listSubmissions, listTemplates } from "@/lib/db";
 import { countGoogleFormResponses } from "@/lib/google-forms";
+import { tripleseatConnected } from "@/lib/tripleseat";
 
 export const dynamic = "force-dynamic";
 
@@ -11,10 +12,12 @@ export const dynamic = "force-dynamic";
 // out-of-range values are clamped to the first/last page.
 const FORMS_PER_PAGE = 10;
 
-export default async function TeamPage({ searchParams }: { searchParams: Promise<{ page?: string }> }) {
+export default async function TeamPage({ searchParams }: { searchParams: Promise<{ page?: string; tripleseat?: string; tripleseat_error?: string }> }) {
+  const query = await searchParams;
+  const connected = await tripleseatConnected();
   const allForms = await listForms();
   const pageCount = Math.max(1, Math.ceil(allForms.length / FORMS_PER_PAGE));
-  const page = Math.min(pageCount, Math.max(1, Number.parseInt((await searchParams).page ?? "1", 10) || 1));
+  const page = Math.min(pageCount, Math.max(1, Number.parseInt(query.page ?? "1", 10) || 1));
   const forms = allForms.slice((page - 1) * FORMS_PER_PAGE, page * FORMS_PER_PAGE);
   const submissions = await listSubmissions();
   const googleCounts = await countGoogleFormResponses(
@@ -25,9 +28,31 @@ export default async function TeamPage({ searchParams }: { searchParams: Promise
 
   return (
     <div className="space-y-8">
-      <header className="flex items-center justify-between">
+      <header className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-semibold">Guest menu forms</h1>
+        {/* Tripleseat connection: staff log in to Tripleseat once; the refresh token is kept in the database. */}
+        <div className="flex items-center gap-3 text-sm">
+          {connected ? (
+            <span className="text-emerald-700">Tripleseat connected</span>
+          ) : (
+            <span className="text-stone-500">Tripleseat not connected</span>
+          )}
+          <a href="/api/tripleseat/connect" className="btn-secondary">
+            {connected ? "Reconnect" : "Connect Tripleseat"}
+          </a>
+        </div>
       </header>
+      {query.tripleseat === "connected" && (
+        <p className="rounded border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">Tripleseat connected.</p>
+      )}
+      {query.tripleseat_error && (
+        <p className="rounded border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+          Tripleseat connection failed: {query.tripleseat_error}
+        </p>
+      )}
+      {process.env.TRIPLESEAT_DRY_RUN === "1" && (
+        <p className="text-xs text-stone-500">Tripleseat dry run is on (TRIPLESEAT_DRY_RUN=1): sends are previewed, not written.</p>
+      )}
 
       <FormBuilder templates={await listTemplates()} />
 
