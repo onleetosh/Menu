@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getFormByEventId, listSubmissions } from "@/lib/db";
-import type { MenuItem } from "@/lib/types";
+import { GoogleFormsError, listGoogleFormResponses, type GoogleFormResponse } from "@/lib/google-forms";
+import type { EventForm, MenuItem } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
 
@@ -14,10 +15,90 @@ function byCategory(items: MenuItem[]): [string, MenuItem[]][] {
   return [...groups];
 }
 
+// Checkbox questions are titled "Choose <category> items"; show just the category.
+const questionLabel = (title: string) => title.match(/^Choose (.+) items$/)?.[1] ?? title;
+
+/** Responses for forms made with Google Forms, read live from the Forms API on every page load. */
+async function GoogleResponses({ form }: { form: EventForm & { googleFormId: string } }) {
+  const editUrl = `https://docs.google.com/forms/d/${encodeURIComponent(form.googleFormId)}/edit#responses`;
+  let responses: GoogleFormResponse[];
+  try {
+    responses = await listGoogleFormResponses(form.googleFormId);
+  } catch (err) {
+    if (!(err instanceof GoogleFormsError)) throw err;
+    return (
+      <div className="card space-y-2 text-sm">
+        <p className="text-red-700">Could not load responses from Google Forms: {err.message}</p>
+        <a className="underline" href={editUrl} target="_blank" rel="noopener noreferrer">
+          Open responses in Google Forms
+        </a>
+      </div>
+    );
+  }
+
+  return (
+    <>
+      <p className="text-sm text-stone-500">
+        {responses.length} response{responses.length === 1 ? "" : "s"} ·{" "}
+        <a className="underline" href={editUrl} target="_blank" rel="noopener noreferrer">
+          Open in Google Forms
+        </a>
+      </p>
+      {responses.length === 0 ? (
+        <p className="card text-sm text-stone-500">No guest has submitted this form yet.</p>
+      ) : (
+        responses.map((r, i) => (
+          <article key={r.id} className="card space-y-3" data-testid="submission">
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <h2 className="font-semibold">Response #{responses.length - i}</h2>
+              <span className="text-xs text-stone-500">
+                {r.submittedAt ? new Date(r.submittedAt).toISOString().slice(0, 16).replace("T", " ") : ""} UTC
+              </span>
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2">
+              {r.answers.map((a) => (
+                <div key={a.question}>
+                  <h3 className="text-xs font-semibold uppercase text-stone-500">{questionLabel(a.question)}</h3>
+                  {a.values.length === 1 && !a.question.startsWith("Choose ") ? (
+                    <p className="whitespace-pre-wrap text-sm">{a.values[0]}</p>
+                  ) : (
+                    <ul className="list-disc pl-5 text-sm">
+                      {a.values.map((v) => (
+                        <li key={v}>{v}</li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              ))}
+            </div>
+          </article>
+        ))
+      )}
+    </>
+  );
+}
+
 export default async function EventSubmissionsPage({ params }: { params: Promise<{ eventId: string }> }) {
   const { eventId } = await params;
   const form = await getFormByEventId(eventId);
   if (!form) notFound();
+  const googleFormId = form.googleFormId;
+  if (googleFormId) {
+    return (
+      <div className="space-y-6">
+        <Link href="/team" className="text-sm underline">
+          ← Back to forms
+        </Link>
+        <header>
+          <h1 className="text-2xl font-semibold">{form.title}</h1>
+          <p className="text-sm text-stone-500">
+            Tripleseat event <span className="font-mono">{form.eventId}</span> · Google Form
+          </p>
+        </header>
+        <GoogleResponses form={{ ...form, googleFormId }} />
+      </div>
+    );
+  }
   const submissions = await listSubmissions(form.id);
 
   return (

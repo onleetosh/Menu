@@ -57,9 +57,19 @@ export default async function TeamPage({ searchParams }: { searchParams: Promise
                     <td>{f.items.length}</td>
                     <td>
                       {editUrl ? (
-                        <a className="underline" href={editUrl} target="_blank" rel="noopener noreferrer">
-                          Review in Google Forms
-                        </a>
+                        <>
+                          <Link href={`/team/events/${f.eventId}`} className="underline">
+                            View responses
+                          </Link>
+                          <a
+                            className="block text-xs text-stone-500 underline"
+                            href={editUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                          >
+                            Open in Google Forms
+                          </a>
+                        </>
                       ) : (
                         <>
                           <Link href={`/team/events/${f.eventId}`} className="underline">
