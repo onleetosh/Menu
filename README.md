@@ -115,7 +115,7 @@ flowchart TD
 ```mermaid
 flowchart LR
   subgraph Team["Events team (PIN)"]
-    T1["/team: upload PDF or pick template"] --> T2["Review / edit items"] --> T3["Publish → /f/:slug"]
+    T1["/team: upload PDF or pick template"] --> T2["Review / edit items"] --> T3["Create Menu Form → /f/:slug"]
   end
   T1 -- "POST /api/team/parse-pdf" --> P["pdf-parse + menu parser"]
   T3 -- "POST /api/team/forms" --> D[("SQLite: templates, forms, submissions")]

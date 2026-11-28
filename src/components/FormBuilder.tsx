@@ -60,7 +60,7 @@ export default function FormBuilder({ templates }: { templates: MenuTemplate[] }
   async function publish() {
     setError("");
     const clean = items.filter((i) => i.name.trim());
-    if (clean.length === 0) return setError("Add at least one item before publishing.");
+    if (clean.length === 0) return setError("Add at least one item before creating the form.");
     setBusy(true);
     const res = await fetch("/api/team/forms", {
       method: "POST",
@@ -69,7 +69,7 @@ export default function FormBuilder({ templates }: { templates: MenuTemplate[] }
     });
     const data = await res.json();
     setBusy(false);
-    if (!res.ok) return setError(data.error ?? "Could not publish form");
+    if (!res.ok) return setError(data.error ?? "Could not create menu form");
     setLink(data.url);
     setStep("done");
     router.refresh();
@@ -167,7 +167,7 @@ export default function FormBuilder({ templates }: { templates: MenuTemplate[] }
           <div className="flex gap-2">
             <button type="button" className="btn-secondary" onClick={() => setStep("source")}>Back</button>
             <button type="button" className="btn-primary" onClick={publish} disabled={busy}>
-              {busy ? "Publishing..." : `Publish form (${items.filter((i) => i.name.trim()).length} items)`}
+              {busy ? "Creating..." : `Create Menu Form (${items.filter((i) => i.name.trim()).length} items)`}
             </button>
           </div>
         </div>
@@ -175,7 +175,7 @@ export default function FormBuilder({ templates }: { templates: MenuTemplate[] }
 
       {step === "done" && (
         <div className="space-y-3">
-          <p className="text-sm text-emerald-700">Form published for event {eventId}. Send this link to the guest:</p>
+          <p className="text-sm text-emerald-700">Menu form created for event {eventId}. Send this link to the guest:</p>
           <div className="flex gap-2">
             <input readOnly className="input font-mono" value={link} aria-label="Guest link" onFocus={(e) => e.target.select()} />
             <button type="button" className="btn-secondary" onClick={() => navigator.clipboard.writeText(link)}>Copy</button>
