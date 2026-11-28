@@ -1,7 +1,13 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { getFormByEventId, listSubmissions } from "@/lib/db";
-import { GoogleFormsError, listGoogleFormResponses, type GoogleFormResponse } from "@/lib/google-forms";
+import SendToTripleseat from "@/components/SendToTripleseat";
+import { getFormByEventId, listSubmissions, listTripleseatSends } from "@/lib/db";
+import {
+  GoogleFormsError,
+  choiceCategory,
+  listGoogleFormResponses,
+  type GoogleFormResponse,
+} from "@/lib/google-forms";
 import type { EventForm, MenuItem } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
@@ -15,8 +21,43 @@ function byCategory(items: MenuItem[]): [string, MenuItem[]][] {
   return [...groups];
 }
 
-// Checkbox questions are titled "Choose <category> items"; show just the category.
-const questionLabel = (title: string) => title.match(/^Choose (.+) items$/)?.[1] ?? title;
+const questionLabel = (title: string) => choiceCategory(title) ?? title;
+
+/** Per-response Tripleseat result plus the "Send to Tripleseat" button (hidden once written). */
+function TripleseatStatus({
+  eventId,
+  responseId,
+  send,
+}: {
+  eventId: string;
+  responseId: string;
+  send?: { status: string; detail: string; sentAt: string };
+}) {
+  const label: Record<string, string> = {
+    updated: "Sent to Tripleseat",
+    dry_run: "Dry run (nothing written to Tripleseat)",
+    failed: "Send failed",
+    sending: "Sending...",
+  };
+  return (
+    <div className="flex flex-wrap items-start justify-between gap-2 border-t border-stone-100 pt-3">
+      <div className="text-xs text-stone-500">
+        {send ? (
+          <>
+            <span className={send.status === "failed" ? "text-red-600" : send.status === "updated" ? "text-emerald-700" : ""}>
+              Tripleseat: {label[send.status] ?? send.status}
+            </span>{" "}
+            · {send.sentAt} UTC
+            {send.detail && <pre className="mt-1 max-w-xl whitespace-pre-wrap font-mono">{send.detail}</pre>}
+          </>
+        ) : (
+          "Tripleseat: not sent yet"
+        )}
+      </div>
+      {send?.status !== "updated" && <SendToTripleseat eventId={eventId} responseId={responseId} />}
+    </div>
+  );
+}
 
 /** Responses for forms made with Google Forms, read live from the Forms API on every page load. */
 async function GoogleResponses({ form }: { form: EventForm & { googleFormId: string } }) {
@@ -35,6 +76,8 @@ async function GoogleResponses({ form }: { form: EventForm & { googleFormId: str
       </div>
     );
   }
+
+  const sends = await listTripleseatSends(form.id);
 
   return (
     <>
@@ -71,6 +114,7 @@ async function GoogleResponses({ form }: { form: EventForm & { googleFormId: str
                 </div>
               ))}
             </div>
+            <TripleseatStatus eventId={form.eventId} responseId={r.id} send={sends.get(r.id)} />
           </article>
         ))
       )}
