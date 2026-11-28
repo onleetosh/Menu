@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { DuplicateFormError, createForm, getTemplate, listForms } from "@/lib/db";
+import { TripleseatError, getEvent, tripleseatConfigured } from "@/lib/tripleseat";
 import { appBaseUrl, cleanItems } from "@/lib/validate";
 
 export const runtime = "nodejs";
@@ -22,6 +23,15 @@ export async function POST(req: Request) {
   const eventId = String(body.eventId ?? "").trim();
   if (!/^\d+$/.test(eventId)) {
     return NextResponse.json({ error: "Tripleseat event ID must be numeric" }, { status: 400 });
+  }
+  if (tripleseatConfigured()) {
+    try {
+      await getEvent(eventId);
+    } catch (err) {
+      const e = err as TripleseatError;
+      const msg = e.status === 404 ? `Tripleseat event ${eventId} was not found` : `Could not verify event in Tripleseat: ${e.message}`;
+      return NextResponse.json({ error: msg }, { status: e.status === 404 ? 400 : 502 });
+    }
   }
   const source = body.source === "template" ? "template" : "pdf";
 

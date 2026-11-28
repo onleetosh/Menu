@@ -86,6 +86,11 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
   return (text ? JSON.parse(text) : {}) as T;
 }
 
+export function tripleseatConfigured(): boolean {
+  if (process.env.TRIPLESEAT_DRY_RUN === "1") return false;
+  return !!(process.env.TRIPLESEAT_ACCESS_TOKEN || (process.env.TRIPLESEAT_CLIENT_ID && process.env.TRIPLESEAT_CLIENT_SECRET));
+}
+
 export type TripleseatEvent = Record<string, unknown> & { id: number; name?: string };
 
 export async function getEvent(eventId: string): Promise<TripleseatEvent> {
