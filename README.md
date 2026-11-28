@@ -84,7 +84,7 @@ flowchart TD
 **MVP (2–3 features):**
 - Team form builder (PDF upload with review screen, or saved template); no app-level login, so keep the staff deployment protected
 - Public Google Form with checkboxes, generated for each event
-- Manual response review in Google Forms; no automatic Tripleseat/email processing for these forms
+- Responses reviewed in the app (event View page); staff click **Send to Tripleseat** per response. No automatic email for these forms
 
 **Later:**
 - Automatically process Google Form responses, auto-trigger on booking, quantities/limits
@@ -125,9 +125,13 @@ flowchart LR
   T3 --> D[("Turso / SQLite: templates and form metadata")]
 ```
 
-#### Legacy in-app Tripleseat submission flow
+#### Send to Tripleseat (Google Form responses)
 
-Forms created before the Google Forms integration can still use the in-app guest form and submission pipeline. New Google Forms responses are reviewed manually and are not automatically written to Tripleseat, emailed, or copied into the app database.
+On the event View page each Google Form response has a **Send to Tripleseat** button. `POST /api/team/events/:eventId/responses/:responseId/tripleseat` re-reads the response from Google, maps each checked option back to the form's menu items, and calls `applySelectionsToEvent` (below). The result is stored in `tripleseat_sends`; a response that was written (`updated`) can't be sent again, while dry runs and failures can be retried. In event-field mode each send replaces the previous selections block on the event.
+
+#### Tripleseat client (also used by the legacy in-app form)
+
+Forms created before the Google Forms integration still use the in-app guest form, which sends to Tripleseat on submit.
 
 - Token: `TRIPLESEAT_ACCESS_TOKEN`, or refresh-token grant (rotated token stored in the database), or `client_credentials`.
 - `applySelectionsToEvent` (`src/lib/tripleseat.ts`) reads the event, replaces a delimited `--- Guest menu selections ---` block in the configured event field (`TRIPLESEAT_MENU_FIELD`), `PUT`s it back, then re-reads the event to confirm the change.
@@ -188,7 +192,7 @@ Generated forms are published and shared with anyone as responders; Google Works
 
 **What you'll need to do:** configure Google Forms OAuth once; for each event, enter the event number, upload the menu PDF (or pick a saved menu), review the parsed items, and send the generated Google Form link.
 
-**What it won't do (yet):** automatically copy responses to Tripleseat, send response-summary emails, start when an event is booked, take payments, or read email replies.
+**What it won't do (yet):** send responses to Tripleseat without a staff click, send response-summary emails, start when an event is booked, take payments, or read email replies.
 
 ---
 
