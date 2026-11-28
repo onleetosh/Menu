@@ -138,11 +138,11 @@ function parsePackageMenu(text: string): MenuItem[] {
 
   for (const raw of text.split(/\r?\n/)) {
     if (PAGE_MARKER.test(raw.trim())) continue;
-    const continuesItem = afterItem;
-    afterItem = false;
     const bullet = /^\s*[•·▪●*-]/.test(raw);
     const line = raw.replace(/^[\s•·▪●*-]+/, "").replace(/\s+/g, " ").trim();
     if (!line || PAGE_COUNT.test(line) || TABLE_HEADER.test(line)) continue;
+    const continuesItem = afterItem;
+    afterItem = false;
 
     const course = line.match(COURSE);
     if (course) {
