@@ -194,11 +194,24 @@ Generated forms are published and shared with anyone as responders; Google Works
 
 ## 9. Demo
 
-*Current flow: create a Google Form → guest submits → team reviews responses in Google Forms. Screenshots in `docs/demo/` show the earlier in-app form flow.*
+*Current flow: create a Google Form → guest submits → team reviews responses in the app (or in Google Forms).*
 
 1. Team creates a Google Form from a menu PDF or saved template
 2. Guest opens the public Google Forms link and submits selections
-3. Team reviews responses in Google Forms
+3. Team sees the response count in **Menu Forms** and reviews each response on the event's View page
+
+Screenshots:
+- `docs/demo/current/`: the Google Forms flow (form builder, review, Google Form link, response counts, responses view). Google API calls were stubbed with sample responses.
+- `docs/demo/previous/`: the earlier in-app guest form flow (PIN login, in-app guest form and confirmation).
+
+| Step | Screenshot |
+|---|---|
+| Create a form from a PDF | ![](docs/demo/current/01-create-form-pdf.png) |
+| Or from a saved template | ![](docs/demo/current/02-create-form-template.png) |
+| Review items | ![](docs/demo/current/03-review-items.png) |
+| Google Form link | ![](docs/demo/current/04-google-form-link.png) |
+| Response counts in Menu Forms | ![](docs/demo/current/05-menu-forms-response-count.png) |
+| Responses view | ![](docs/demo/current/06-guest-responses.png) |
 
 ---
 
