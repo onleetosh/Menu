@@ -28,5 +28,5 @@ export function cleanItems(input: unknown): MenuItem[] {
 }
 
 export function appBaseUrl(req: Request): string {
-  return process.env.APP_BASE_URL?.replace(/\/$/, "") || new URL(req.url).origin;
+  return (process.env.APP_BASE_URL || process.env.RENDER_EXTERNAL_URL)?.replace(/\/$/, "") || new URL(req.url).origin;
 }

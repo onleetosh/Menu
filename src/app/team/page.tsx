@@ -17,7 +17,7 @@ export default async function TeamPage({ searchParams }: { searchParams: Promise
   const forms = allForms.slice((page - 1) * FORMS_PER_PAGE, page * FORMS_PER_PAGE);
   const submissions = listSubmissions();
   const h = await headers();
-  const base = process.env.APP_BASE_URL?.replace(/\/$/, "") || `http://${h.get("host")}`;
+  const base = (process.env.APP_BASE_URL || process.env.RENDER_EXTERNAL_URL)?.replace(/\/$/, "") || `http://${h.get("host")}`;
 
   return (
     <div className="space-y-8">
