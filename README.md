@@ -125,6 +125,13 @@ flowchart LR
   T3 --> D[("Turso / SQLite: templates and form metadata")]
 ```
 
+#### Connect Tripleseat
+
+Tripleseat uses the OAuth 2.0 authorization code flow: a staff member clicks **Connect Tripleseat** on the team page, logs in at `login.tripleseat.com`, and is sent back to `/api/tripleseat/callback`. The app exchanges the code at `api.tripleseat.com/oauth2/token` and stores the refresh token in the database (access tokens last 2 hours and are refreshed automatically).
+
+- Set `TRIPLESEAT_CLIENT_ID` and `TRIPLESEAT_CLIENT_SECRET` (and `TRIPLESEAT_SCOPES` if your app requires explicit scopes).
+- Register `<app URL>/api/tripleseat/callback` as a redirect URI in the Tripleseat OAuth app, e.g. `http://localhost:3000/api/tripleseat/callback` and your Vercel URL. Set `APP_BASE_URL` if the app runs behind a proxy that hides its public address.
+
 #### Send to Tripleseat (Google Form responses)
 
 On the event View page each Google Form response has a **Send to Tripleseat** button. `POST /api/team/events/:eventId/responses/:responseId/tripleseat` re-reads the response from Google, maps each checked option back to the form's menu items, and calls `applySelectionsToEvent` (below). The result is stored in `tripleseat_sends`; a response that was written (`updated`) can't be sent again, while dry runs and failures can be retried. In event-field mode each send replaces the previous selections block on the event.
