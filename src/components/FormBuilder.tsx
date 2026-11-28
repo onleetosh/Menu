@@ -19,6 +19,7 @@ export default function FormBuilder({ templates }: { templates: MenuTemplate[] }
   const [loadedFrom, setLoadedFrom] = useState("");
   const [templateName, setTemplateName] = useState("");
   const [link, setLink] = useState("");
+  const [editLink, setEditLink] = useState("");
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
@@ -73,6 +74,7 @@ export default function FormBuilder({ templates }: { templates: MenuTemplate[] }
     setBusy(false);
     if (!res.ok) return setError(data.error ?? "Could not create menu form");
     setLink(data.url);
+    setEditLink(data.editUrl ?? "");
     setStep("done");
     router.refresh();
   }
@@ -100,6 +102,7 @@ export default function FormBuilder({ templates }: { templates: MenuTemplate[] }
     setLoadedFrom("");
     setTemplateName("");
     setLink("");
+    setEditLink("");
     setNotice("");
     setError("");
   }
@@ -184,7 +187,7 @@ export default function FormBuilder({ templates }: { templates: MenuTemplate[] }
           <div className="flex gap-2">
             <button type="button" className="btn-secondary" onClick={() => setStep("source")}>Back</button>
             <button type="button" className="btn-primary" onClick={publish} disabled={busy}>
-              {busy ? "Creating..." : `Create Menu Form (${items.filter((i) => i.name.trim()).length} items)`}
+              {busy ? "Creating..." : `Create Google Form (${items.filter((i) => i.name.trim()).length} items)`}
             </button>
           </div>
         </div>
@@ -192,11 +195,16 @@ export default function FormBuilder({ templates }: { templates: MenuTemplate[] }
 
       {step === "done" && (
         <div className="space-y-3">
-          <p className="text-sm text-emerald-700">Menu form created for event {eventId}. Send this link to the guest:</p>
+          <p className="text-sm text-emerald-700">Google Form created for event {eventId}. Send this public link to the guest:</p>
           <div className="flex gap-2">
             <input readOnly className="input font-mono" value={link} aria-label="Guest link" onFocus={(e) => e.target.select()} />
             <button type="button" className="btn-secondary" onClick={() => navigator.clipboard.writeText(link)}>Copy</button>
           </div>
+          {editLink && (
+            <a className="block text-sm underline" href={editLink} target="_blank" rel="noopener noreferrer">
+              Review responses in Google Forms
+            </a>
+          )}
           <button type="button" className="btn-secondary" onClick={reset}>Create another</button>
         </div>
       )}

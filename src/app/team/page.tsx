@@ -38,7 +38,7 @@ export default async function TeamPage({ searchParams }: { searchParams: Promise
                 <th className="py-2">Event</th>
                 <th>Title</th>
                 <th>Items</th>
-                <th>Submissions</th>
+                <th>Responses</th>
                 <th>Guest link</th>
               </tr>
             </thead>
@@ -46,24 +46,36 @@ export default async function TeamPage({ searchParams }: { searchParams: Promise
               {forms.map((f) => {
                 const subs = submissions.filter((s) => s.formId === f.id);
                 const last = subs[0];
+                const guestUrl = f.googleFormUrl ?? `${base}/f/${f.slug}`;
+                const editUrl = f.googleFormId
+                  ? `https://docs.google.com/forms/d/${encodeURIComponent(f.googleFormId)}/edit`
+                  : null;
                 return (
                   <tr key={f.id} className="border-t border-stone-100 align-top">
                     <td className="py-2 font-mono">{f.eventId}</td>
                     <td>{f.title}</td>
                     <td>{f.items.length}</td>
                     <td>
-                      <Link href={`/team/events/${f.eventId}`} className="underline">
-                        {subs.length} · View
-                      </Link>
-                      {last && (
-                        <span className="block text-xs text-stone-500">
-                          Tripleseat: {last.tripleseatStatus} · Email: {last.emailStatus}
-                        </span>
+                      {editUrl ? (
+                        <a className="underline" href={editUrl} target="_blank" rel="noopener noreferrer">
+                          Review in Google Forms
+                        </a>
+                      ) : (
+                        <>
+                          <Link href={`/team/events/${f.eventId}`} className="underline">
+                            {subs.length} · View
+                          </Link>
+                          {last && (
+                            <span className="block text-xs text-stone-500">
+                              Tripleseat: {last.tripleseatStatus} · Email: {last.emailStatus}
+                            </span>
+                          )}
+                        </>
                       )}
                     </td>
                     <td>
-                      <a className="font-mono text-xs underline" href={`/f/${f.slug}`} target="_blank">
-                        {`${base}/f/${f.slug}`}
+                      <a className="font-mono text-xs underline" href={guestUrl} target="_blank" rel="noopener noreferrer">
+                        {guestUrl}
                       </a>
                     </td>
                   </tr>

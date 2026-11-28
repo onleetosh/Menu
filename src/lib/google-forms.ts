@@ -1,0 +1,188 @@
+import type { MenuItem } from "./types";
+
+type GoogleForm = {
+  formId?: unknown;
+  responderUri?: unknown;
+};
+
+export class GoogleFormsError extends Error {
+  readonly status: number;
+
+  constructor(message: string, status = 502) {
+    super(message);
+    this.name = "GoogleFormsError";
+    this.status = status;
+  }
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null;
+}
+
+async function requestGoogle(
+  url: string,
+  init: RequestInit,
+  label: string,
+): Promise<Record<string, unknown>> {
+  let response: Response;
+  try {
+    response = await fetch(url, { ...init, cache: "no-store" });
+  } catch (err) {
+    throw new GoogleFormsError(`${label} request failed: ${err instanceof Error ? err.message : String(err)}`);
+  }
+
+  const data: unknown = await response.json().catch(() => null);
+  if (!response.ok) {
+    const apiError = isRecord(data) && isRecord(data.error) ? data.error.message : undefined;
+    const oauthError = isRecord(data) ? data.error_description : undefined;
+    const detail =
+      typeof apiError === "string"
+        ? apiError
+        : typeof oauthError === "string"
+          ? oauthError
+          : response.statusText;
+    throw new GoogleFormsError(`${label} failed (${response.status}): ${detail}`);
+  }
+  if (!isRecord(data)) throw new GoogleFormsError(`${label} returned an invalid response`);
+  return data;
+}
+
+async function getAccessToken(): Promise<string> {
+  const clientId = process.env.GOOGLE_CLIENT_ID;
+  const clientSecret = process.env.GOOGLE_CLIENT_SECRET;
+  const refreshToken = process.env.GOOGLE_REFRESH_TOKEN;
+  if (!clientId || !clientSecret || !refreshToken) {
+    throw new GoogleFormsError(
+      "Google Forms is not configured. Set GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, and GOOGLE_REFRESH_TOKEN.",
+      503,
+    );
+  }
+
+  const data = await requestGoogle(
+    "https://oauth2.googleapis.com/token",
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({
+        client_id: clientId,
+        client_secret: clientSecret,
+        refresh_token: refreshToken,
+        grant_type: "refresh_token",
+      }),
+    },
+    "Google OAuth token refresh",
+  );
+  if (typeof data.access_token !== "string") {
+    throw new GoogleFormsError("Google OAuth did not return an access token");
+  }
+  return data.access_token;
+}
+
+function createTextQuestion(title: string, paragraph: boolean, required: boolean, index: number) {
+  return {
+    createItem: {
+      item: {
+        title,
+        questionItem: {
+          question: {
+            required,
+            textQuestion: { paragraph },
+          },
+        },
+      },
+      location: { index },
+    },
+  };
+}
+
+export async function createGoogleMenuForm(input: {
+  eventId: string;
+  title: string;
+  items: MenuItem[];
+}): Promise<{ formId: string; responderUrl: string; editUrl: string }> {
+  const accessToken = await getAccessToken();
+  const headers = {
+    Authorization: `Bearer ${accessToken}`,
+    "Content-Type": "application/json",
+  };
+  const created = (await requestGoogle(
+    "https://forms.googleapis.com/v1/forms?unpublished=false",
+    {
+      method: "POST",
+      headers,
+      body: JSON.stringify({ info: { title: input.title, documentTitle: input.title } }),
+    },
+    "Google Form creation",
+  )) as GoogleForm;
+
+  if (
+    typeof created.formId !== "string" ||
+    !created.formId ||
+    typeof created.responderUri !== "string" ||
+    !created.responderUri
+  ) {
+    throw new GoogleFormsError("Google Forms API did not return a form ID and responder URL");
+  }
+
+  const groups = new Map<string, MenuItem[]>();
+  for (const item of input.items) {
+    const category = item.category?.trim() || "Menu";
+    groups.set(category, [...(groups.get(category) ?? []), item]);
+  }
+
+  const requests: Record<string, unknown>[] = [
+    { updateFormInfo: { info: { description: `Menu selections for Tripleseat event ${input.eventId}.` }, updateMask: "description" } },
+    { updateSettings: { settings: { emailCollectionType: "DO_NOT_COLLECT" }, updateMask: "emailCollectionType" } },
+    createTextQuestion("Guest name", false, true, 0),
+    createTextQuestion("Guest email", false, true, 1),
+  ];
+
+  for (const [category, items] of groups) {
+    requests.push({
+      createItem: {
+        item: {
+          title: `Choose ${category} items`,
+          questionItem: {
+            question: {
+              required: false,
+              choiceQuestion: {
+                type: "CHECKBOX",
+                shuffle: false,
+                options: items.map((item) => ({
+                  value: item.description ? `${item.name} — ${item.description}` : item.name,
+                })),
+              },
+            },
+          },
+        },
+        location: { index: requests.length - 2 },
+      },
+    });
+  }
+
+  requests.push(createTextQuestion("Notes for the event team (optional)", true, false, requests.length - 2));
+  await requestGoogle(
+    `https://forms.googleapis.com/v1/forms/${encodeURIComponent(created.formId)}:batchUpdate`,
+    {
+      method: "POST",
+      headers,
+      body: JSON.stringify({ requests }),
+    },
+    "Google Form configuration",
+  );
+  await requestGoogle(
+    `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(created.formId)}/permissions`,
+    {
+      method: "POST",
+      headers,
+      body: JSON.stringify({ type: "anyone", role: "reader" }),
+    },
+    "Google Form public sharing",
+  );
+
+  return {
+    formId: created.formId,
+    responderUrl: created.responderUri,
+    editUrl: `https://docs.google.com/forms/d/${encodeURIComponent(created.formId)}/edit`,
+  };
+}

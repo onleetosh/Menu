@@ -26,6 +26,8 @@ const SCHEMA = `
     title TEXT NOT NULL,
     items_json TEXT NOT NULL,
     source TEXT NOT NULL CHECK (source IN ('pdf', 'template')),
+    google_form_id TEXT,
+    google_form_url TEXT,
     created_at TEXT NOT NULL DEFAULT (datetime('now'))
   );
   CREATE TABLE IF NOT EXISTS submissions (
@@ -64,6 +66,13 @@ async function open(): Promise<Client> {
     client = createClient({ url: `file:${LOCAL_PATH}` });
   }
   await client.executeMultiple(SCHEMA);
+  const formCols = await client.execute("PRAGMA table_info(forms)");
+  if (!formCols.rows.some((c) => c.name === "google_form_id")) {
+    await client.execute("ALTER TABLE forms ADD COLUMN google_form_id TEXT");
+  }
+  if (!formCols.rows.some((c) => c.name === "google_form_url")) {
+    await client.execute("ALTER TABLE forms ADD COLUMN google_form_url TEXT");
+  }
   const cols = await client.execute("PRAGMA table_info(submissions)");
   if (!cols.rows.some((c) => c.name === "notes")) {
     await client.execute("ALTER TABLE submissions ADD COLUMN notes TEXT NOT NULL DEFAULT ''");
@@ -98,6 +107,8 @@ type FormRow = {
   title: string;
   items_json: string;
   source: "pdf" | "template";
+  google_form_id: string | null;
+  google_form_url: string | null;
   created_at: string;
 };
 type SubmissionRow = {
@@ -130,6 +141,8 @@ const toForm = (r: FormRow): EventForm => ({
   items: JSON.parse(r.items_json),
   source: r.source,
   createdAt: r.created_at,
+  googleFormId: r.google_form_id,
+  googleFormUrl: r.google_form_url,
 });
 
 const toSubmission = (r: SubmissionRow): Submission => ({
@@ -170,13 +183,16 @@ export async function createForm(input: {
   title: string;
   items: MenuItem[];
   source: "pdf" | "template";
+  googleFormId: string;
+  googleFormUrl: string;
 }): Promise<EventForm> {
   const slug = crypto.randomBytes(9).toString("base64url");
   // ON CONFLICT on the UNIQUE event_id enforces one form per event, even for concurrent requests.
   const row = await first<FormRow>(
-    `INSERT INTO forms (slug, event_id, title, items_json, source) VALUES (?, ?, ?, ?, ?)
+    `INSERT INTO forms (slug, event_id, title, items_json, source, google_form_id, google_form_url)
+     VALUES (?, ?, ?, ?, ?, ?, ?)
      ON CONFLICT(event_id) DO NOTHING RETURNING *`,
-    [slug, input.eventId, input.title, JSON.stringify(input.items), input.source],
+    [slug, input.eventId, input.title, JSON.stringify(input.items), input.source, input.googleFormId, input.googleFormUrl],
   );
   if (!row) throw new DuplicateFormError(`A form already exists for event ${input.eventId}`);
   return toForm(row);

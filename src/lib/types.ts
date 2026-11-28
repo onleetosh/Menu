@@ -22,6 +22,8 @@ export type EventForm = {
   items: MenuItem[];
   source: "pdf" | "template";
   createdAt: string;
+  googleFormId: string | null;
+  googleFormUrl: string | null;
 };
 
 export type Submission = {
