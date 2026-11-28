@@ -45,13 +45,17 @@ const SCHEMA = `
   CREATE TABLE IF NOT EXISTS kv (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 `;
 
-/** True on Vercel without Turso settings: the deployment's filesystem is read-only, so there is no local fallback. */
+/**
+ * True on a Vercel deployment (not `vercel dev`) without both Turso settings: the deployment's
+ * filesystem is read-only, so there is no local fallback.
+ */
 export function databaseMissing(): boolean {
-  return !!process.env.VERCEL && !process.env.TURSO_DATABASE_URL;
+  const deployed = process.env.VERCEL_ENV === "production" || process.env.VERCEL_ENV === "preview";
+  return deployed && (!process.env.TURSO_DATABASE_URL || !process.env.TURSO_AUTH_TOKEN);
 }
 
 async function open(): Promise<Client> {
-  if (databaseMissing()) throw new Error("TURSO_DATABASE_URL is not set; Vercel needs a Turso database.");
+  if (databaseMissing()) throw new Error("TURSO_DATABASE_URL and TURSO_AUTH_TOKEN must be set on Vercel.");
   let client: Client;
   if (process.env.TURSO_DATABASE_URL) {
     client = createClient({ url: process.env.TURSO_DATABASE_URL, authToken: process.env.TURSO_AUTH_TOKEN });
