@@ -1,4 +1,11 @@
+import { DOMMatrix, ImageData, Path2D } from "@napi-rs/canvas";
 import type { MenuItem } from "./types";
+
+Object.assign(globalThis, {
+  DOMMatrix: globalThis.DOMMatrix ?? DOMMatrix,
+  ImageData: globalThis.ImageData ?? ImageData,
+  Path2D: globalThis.Path2D ?? Path2D,
+});
 
 const PRICE = /\s*(\$\s?\d+(?:[.,]\d{2})?|\d+(?:\.\d{2})?\s?(?:pp|per person)?)\s*$/i;
 const PAGE_MARKER = /^--\s*\d+\s+of\s+\d+\s*--$/i;
