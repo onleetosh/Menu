@@ -42,6 +42,15 @@ export async function POST(req: Request) {
   if (items.length === 0) {
     return NextResponse.json({ error: "Add at least one menu item" }, { status: 400 });
   }
+  if (process.env.TRIPLESEAT_WRITE_MODE === "menu_selections") {
+    const unmapped = items.filter((it) => !it.tripleseatItemId).map((it) => it.name);
+    if (unmapped.length) {
+      return NextResponse.json(
+        { error: `Add a Tripleseat item ID for: ${unmapped.join(", ")}` },
+        { status: 400 },
+      );
+    }
+  }
 
   try {
     const form = createForm({
