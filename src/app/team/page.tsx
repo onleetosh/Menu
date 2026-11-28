@@ -2,6 +2,7 @@ import Link from "next/link";
 import { headers } from "next/headers";
 import FormBuilder from "@/components/FormBuilder";
 import { listForms, listSubmissions, listTemplates } from "@/lib/db";
+import { countGoogleFormResponses } from "@/lib/google-forms";
 
 export const dynamic = "force-dynamic";
 
@@ -16,6 +17,9 @@ export default async function TeamPage({ searchParams }: { searchParams: Promise
   const page = Math.min(pageCount, Math.max(1, Number.parseInt((await searchParams).page ?? "1", 10) || 1));
   const forms = allForms.slice((page - 1) * FORMS_PER_PAGE, page * FORMS_PER_PAGE);
   const submissions = await listSubmissions();
+  const googleCounts = await countGoogleFormResponses(
+    forms.flatMap((f) => (f.googleFormId ? [f.googleFormId] : [])),
+  );
   const h = await headers();
   const base = (process.env.APP_BASE_URL || process.env.RENDER_EXTERNAL_URL)?.replace(/\/$/, "") || `http://${h.get("host")}`;
 
@@ -59,7 +63,7 @@ export default async function TeamPage({ searchParams }: { searchParams: Promise
                       {editUrl ? (
                         <>
                           <Link href={`/team/events/${f.eventId}`} className="underline">
-                            View responses
+                            {googleCounts.get(f.googleFormId!) ?? "?"} · View
                           </Link>
                           <a
                             className="block text-xs text-stone-500 underline"

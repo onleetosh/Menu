@@ -239,3 +239,37 @@ export async function listGoogleFormResponses(formId: string): Promise<GoogleFor
     })
     .sort((a, b) => b.submittedAt.localeCompare(a.submittedAt));
 }
+
+/** Response count per form ID; null where Google could not be read (e.g. not configured or no access). */
+export async function countGoogleFormResponses(formIds: string[]): Promise<Map<string, number | null>> {
+  const counts = new Map<string, number | null>(formIds.map((id) => [id, null]));
+  if (formIds.length === 0) return counts;
+  let accessToken: string;
+  try {
+    accessToken = await getAccessToken();
+  } catch {
+    return counts;
+  }
+  const init = { headers: { Authorization: `Bearer ${accessToken}` } };
+  await Promise.all(
+    formIds.map(async (formId) => {
+      try {
+        let total = 0;
+        let pageToken = "";
+        do {
+          const page = await requestGoogle(
+            `https://forms.googleapis.com/v1/forms/${encodeURIComponent(formId)}/responses${pageToken ? `?pageToken=${encodeURIComponent(pageToken)}` : ""}`,
+            init,
+            "Google Form responses",
+          );
+          total += Array.isArray(page.responses) ? page.responses.length : 0;
+          pageToken = typeof page.nextPageToken === "string" ? page.nextPageToken : "";
+        } while (pageToken);
+        counts.set(formId, total);
+      } catch {
+        counts.set(formId, null);
+      }
+    }),
+  );
+  return counts;
+}
