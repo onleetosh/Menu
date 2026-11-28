@@ -5,6 +5,15 @@ type GoogleForm = {
   responderUri?: unknown;
 };
 
+/** Checkbox option text for a menu item; responses are matched back to items by this text. */
+export const googleOptionValue = (item: MenuItem) =>
+  item.description ? `${item.name} — ${item.description}` : item.name;
+
+export const NOTES_QUESTION = "Notes for the event team (optional)";
+
+/** Checkbox questions are titled "Choose <category> items"; returns the category, or null for other questions. */
+export const choiceCategory = (title: string) => title.match(/^Choose (.+) items$/)?.[1] ?? null;
+
 export class GoogleFormsError extends Error {
   readonly status: number;
 
@@ -150,9 +159,7 @@ export async function createGoogleMenuForm(input: {
               choiceQuestion: {
                 type: "CHECKBOX",
                 shuffle: false,
-                options: items.map((item) => ({
-                  value: item.description ? `${item.name} — ${item.description}` : item.name,
-                })),
+                options: items.map((item) => ({ value: googleOptionValue(item) })),
               },
             },
           },
@@ -162,7 +169,7 @@ export async function createGoogleMenuForm(input: {
     });
   }
 
-  requests.push(createTextQuestion("Notes for the event team (optional)", true, false, requests.length - 2));
+  requests.push(createTextQuestion(NOTES_QUESTION, true, false, requests.length - 2));
   await requestGoogle(
     `https://forms.googleapis.com/v1/forms/${encodeURIComponent(created.formId)}:batchUpdate`,
     {
@@ -274,4 +281,30 @@ export async function countGoogleFormResponses(formIds: string[]): Promise<Map<s
     }),
   );
   return counts;
+}
+
+/** Maps a response's checked options back to the form's menu items; unknown options are returned by text. */
+export function responseSelections(
+  response: GoogleFormResponse,
+  items: MenuItem[],
+): { selections: MenuItem[]; unmatched: string[]; notes?: string } {
+  const selections: MenuItem[] = [];
+  const unmatched: string[] = [];
+  let notes: string | undefined;
+  for (const answer of response.answers) {
+    if (answer.question === NOTES_QUESTION) {
+      notes = answer.values.join("\n").trim() || undefined;
+      continue;
+    }
+    const category = choiceCategory(answer.question);
+    if (category === null) continue;
+    for (const value of answer.values) {
+      const item =
+        items.find((it) => (it.category?.trim() || "Menu") === category && googleOptionValue(it) === value) ??
+        items.find((it) => googleOptionValue(it) === value);
+      if (item) selections.push(item);
+      else unmatched.push(value);
+    }
+  }
+  return { selections, unmatched, notes };
 }
