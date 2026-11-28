@@ -16,6 +16,7 @@ export default function FormBuilder({ templates }: { templates: MenuTemplate[] }
   const [templateId, setTemplateId] = useState<number | "">(templates[0]?.id ?? "");
   const [file, setFile] = useState<File | null>(null);
   const [items, setItems] = useState<MenuItem[]>([]);
+  const [loadedFrom, setLoadedFrom] = useState("");
   const [templateName, setTemplateName] = useState("");
   const [link, setLink] = useState("");
   const [error, setError] = useState("");
@@ -26,10 +27,17 @@ export default function FormBuilder({ templates }: { templates: MenuTemplate[] }
     e.preventDefault();
     setError("");
     if (!/^\d+$/.test(eventId.trim())) return setError("Enter the numeric Tripleseat event ID.");
+    const sourceKey =
+      source === "template" ? `template:${templateId}` : file ? `pdf:${file.name}:${file.size}:${file.lastModified}` : "";
+    if (sourceKey && sourceKey === loadedFrom) {
+      setStep("review");
+      return;
+    }
     if (source === "template") {
       const t = templates.find((t) => t.id === templateId);
       if (!t) return setError("Pick a template.");
       setItems(t.items);
+      setLoadedFrom(sourceKey);
       if (!title) setTitle(t.name);
       setStep("review");
       return;
@@ -44,6 +52,7 @@ export default function FormBuilder({ templates }: { templates: MenuTemplate[] }
     if (!res.ok) return setError(data.error ?? "Could not read PDF");
     if (data.items.length === 0) setNotice("No items found automatically. Add them below.");
     setItems(data.items);
+    setLoadedFrom(sourceKey);
     if (!title) setTitle(file.name.replace(/\.pdf$/i, ""));
     setStep("review");
   }
@@ -86,6 +95,8 @@ export default function FormBuilder({ templates }: { templates: MenuTemplate[] }
     setTitle("");
     setFile(null);
     setItems([]);
+    setLoadedFrom("");
+    setTemplateName("");
     setLink("");
     setNotice("");
     setError("");
