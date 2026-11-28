@@ -144,6 +144,10 @@ npm run dev                  # http://localhost:3000/team
 
 `samples/sample-menu.pdf` is a test menu for the PDF upload path.
 
+### Deploy on Render
+
+`render.yaml` is a Render Blueprint: in Render, **New → Blueprint**, pick this repo and the `devin` branch. It creates one Node web service (Starter plan, since SQLite needs the 1 GB persistent disk at `/var/data`). Render generates `SESSION_SECRET` and prompts for `TEAM_PIN` and the Tripleseat/email secrets. Tripleseat starts in dry-run (`TRIPLESEAT_DRY_RUN=1`). Guest links use Render's URL unless `APP_BASE_URL` is set. To load the sample templates, run `npm run db:seed` once from the service's Shell tab.
+
 ### Project layout
 | Path | What |
 |---|---|
