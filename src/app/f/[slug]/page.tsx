@@ -6,7 +6,7 @@ export const dynamic = "force-dynamic";
 
 export default async function GuestFormPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  const form = getFormBySlug(slug);
+  const form = await getFormBySlug(slug);
   if (!form) notFound();
 
   return (

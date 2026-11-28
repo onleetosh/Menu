@@ -10,7 +10,7 @@
     "db:seed": "node scripts/seed-templates.mjs"
   },
   "dependencies": {
-    "better-sqlite3": "^13.2.0",
+    "@libsql/client": "^0.15.15",
     "next": "15.5.29",
     "pdf-parse": "^2.4.5",
     "react": "19.1.0",
@@ -19,7 +19,6 @@
   "devDependencies": {
     "@eslint/eslintrc": "^3",
     "@tailwindcss/postcss": "^4",
-    "@types/better-sqlite3": "^9.6.0",
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",

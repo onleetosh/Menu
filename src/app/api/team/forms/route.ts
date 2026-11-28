@@ -8,7 +8,7 @@ export const runtime = "nodejs";
 export async function GET(req: Request) {
   const base = appBaseUrl(req);
   return NextResponse.json({
-    forms: listForms().map((f) => ({ ...f, url: `${base}/f/${f.slug}` })),
+    forms: (await listForms()).map((f) => ({ ...f, url: `${base}/f/${f.slug}` })),
   });
 }
 
@@ -37,7 +37,7 @@ export async function POST(req: Request) {
 
   let items = cleanItems(body.items);
   if (source === "template" && items.length === 0 && body.templateId) {
-    items = getTemplate(Number(body.templateId))?.items ?? [];
+    items = (await getTemplate(Number(body.templateId)))?.items ?? [];
   }
   if (items.length === 0) {
     return NextResponse.json({ error: "Add at least one menu item" }, { status: 400 });
@@ -53,7 +53,7 @@ export async function POST(req: Request) {
   }
 
   try {
-    const form = createForm({
+    const form = await createForm({
       eventId,
       title: String(body.title ?? "").trim() || `Event ${eventId} menu`,
       items,

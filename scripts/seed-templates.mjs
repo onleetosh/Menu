@@ -1,12 +1,17 @@
 // Seeds a few saved menu templates into the local SQLite DB.
-import Database from "better-sqlite3";
+import { createClient } from "@libsql/client";
 import fs from "node:fs";
 import path from "node:path";
 
+// Uses Turso when TURSO_DATABASE_URL is set, otherwise the local SQLite file.
 const dbPath = process.env.DATABASE_PATH ?? path.join(process.cwd(), "data", "app.db");
-fs.mkdirSync(path.dirname(dbPath), { recursive: true });
-const db = new Database(dbPath);
-db.exec(`CREATE TABLE IF NOT EXISTS templates (
+let url = process.env.TURSO_DATABASE_URL;
+if (!url) {
+  fs.mkdirSync(path.dirname(dbPath), { recursive: true });
+  url = `file:${dbPath}`;
+}
+const db = createClient({ url, authToken: process.env.TURSO_AUTH_TOKEN });
+await db.execute(`CREATE TABLE IF NOT EXISTS templates (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   name TEXT NOT NULL UNIQUE,
   items_json TEXT NOT NULL,
@@ -39,9 +44,11 @@ const templates = {
   ],
 };
 
-const stmt = db.prepare(
-  `INSERT INTO templates (name, items_json) VALUES (?, ?)
-   ON CONFLICT(name) DO UPDATE SET items_json = excluded.items_json`,
-);
-for (const [name, items] of Object.entries(templates)) stmt.run(name, JSON.stringify(items));
-console.log(`Seeded ${Object.keys(templates).length} templates into ${dbPath}`);
+for (const [name, items] of Object.entries(templates)) {
+  await db.execute({
+    sql: `INSERT INTO templates (name, items_json) VALUES (?, ?)
+          ON CONFLICT(name) DO UPDATE SET items_json = excluded.items_json`,
+    args: [name, JSON.stringify(items)],
+  });
+}
+console.log(`Seeded ${Object.keys(templates).length} templates into ${process.env.TURSO_DATABASE_URL ? "Turso" : dbPath}`);

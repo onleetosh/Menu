@@ -5,7 +5,7 @@ import { cleanItems } from "@/lib/validate";
 export const runtime = "nodejs";
 
 export async function GET() {
-  return NextResponse.json({ templates: listTemplates() });
+  return NextResponse.json({ templates: await listTemplates() });
 }
 
 export async function POST(req: Request) {
@@ -15,5 +15,5 @@ export async function POST(req: Request) {
   if (!name || items.length === 0) {
     return NextResponse.json({ error: "Template needs a name and at least one item" }, { status: 400 });
   }
-  return NextResponse.json({ template: upsertTemplate(name, items) });
+  return NextResponse.json({ template: await upsertTemplate(name, items) });
 }

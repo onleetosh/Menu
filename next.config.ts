@@ -1,7 +1,7 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  serverExternalPackages: ["better-sqlite3", "pdf-parse"],
+  serverExternalPackages: ["@libsql/client", "libsql", "pdf-parse"],
 };
 
 export default nextConfig;

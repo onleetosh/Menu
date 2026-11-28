@@ -7,7 +7,7 @@ export const runtime = "nodejs";
 
 export async function POST(req: Request, { params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  const form = getFormBySlug(slug);
+  const form = await getFormBySlug(slug);
   if (!form) return NextResponse.json({ error: "Form not found" }, { status: 404 });
 
   const body = (await req.json().catch(() => ({}))) as {
@@ -22,7 +22,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ slug: s
     return NextResponse.json({ error: "Select at least one menu item" }, { status: 400 });
   }
 
-  const submissionId = createSubmission({ formId: form.id, eventId: form.eventId, selections, notes });
+  const submissionId = await createSubmission({ formId: form.id, eventId: form.eventId, selections, notes });
 
   let tripleseatStatus = "failed";
   let tripleseatDetail = "";
@@ -35,7 +35,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ slug: s
     tripleseatDetail = [e.message, e.body].filter(Boolean).join(": ");
     console.error("[tripleseat]", tripleseatDetail);
   }
-  updateSubmissionStatus(submissionId, "tripleseat", tripleseatStatus, tripleseatDetail);
+  await updateSubmissionStatus(submissionId, "tripleseat", tripleseatStatus, tripleseatDetail);
 
   let emailStatus = "failed";
   let emailDetail = "";
@@ -49,7 +49,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ slug: s
     emailDetail = (err as Error).message;
     console.error("[email]", emailDetail);
   }
-  updateSubmissionStatus(submissionId, "email", emailStatus, emailDetail);
+  await updateSubmissionStatus(submissionId, "email", emailStatus, emailDetail);
 
   return NextResponse.json({
     ok: true,

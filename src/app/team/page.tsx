@@ -11,11 +11,11 @@ export const dynamic = "force-dynamic";
 const FORMS_PER_PAGE = 10;
 
 export default async function TeamPage({ searchParams }: { searchParams: Promise<{ page?: string }> }) {
-  const allForms = listForms();
+  const allForms = await listForms();
   const pageCount = Math.max(1, Math.ceil(allForms.length / FORMS_PER_PAGE));
   const page = Math.min(pageCount, Math.max(1, Number.parseInt((await searchParams).page ?? "1", 10) || 1));
   const forms = allForms.slice((page - 1) * FORMS_PER_PAGE, page * FORMS_PER_PAGE);
-  const submissions = listSubmissions();
+  const submissions = await listSubmissions();
   const h = await headers();
   const base = (process.env.APP_BASE_URL || process.env.RENDER_EXTERNAL_URL)?.replace(/\/$/, "") || `http://${h.get("host")}`;
 
@@ -25,7 +25,7 @@ export default async function TeamPage({ searchParams }: { searchParams: Promise
         <h1 className="text-2xl font-semibold">Guest menu forms</h1>
       </header>
 
-      <FormBuilder templates={listTemplates()} />
+      <FormBuilder templates={await listTemplates()} />
 
       <section className="card space-y-3">
         <h2 className="text-lg font-semibold">Menu Forms</h2>

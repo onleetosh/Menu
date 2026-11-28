@@ -1,4 +1,4 @@
-import { db } from "./db";
+import { kvGet, kvSet } from "./db";
 import type { MenuItem } from "./types";
 
 const API = "https://api.tripleseat.com";
@@ -16,16 +16,6 @@ export class TripleseatError extends Error {
 type Token = { accessToken: string; expiresAt: number };
 let cached: Token | null = null;
 
-function kvGet(key: string): string | undefined {
-  db().exec("CREATE TABLE IF NOT EXISTS kv (key TEXT PRIMARY KEY, value TEXT NOT NULL)");
-  return (db().prepare("SELECT value FROM kv WHERE key = ?").get(key) as { value: string } | undefined)?.value;
-}
-
-function kvSet(key: string, value: string) {
-  db().exec("CREATE TABLE IF NOT EXISTS kv (key TEXT PRIMARY KEY, value TEXT NOT NULL)");
-  db().prepare("INSERT INTO kv (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value").run(key, value);
-}
-
 /**
  * OAuth 2.0 token. Uses TRIPLESEAT_ACCESS_TOKEN if set; otherwise the refresh_token
  * grant (Tripleseat rotates refresh tokens, so the newest one is kept in SQLite);
@@ -39,7 +29,7 @@ async function accessToken(): Promise<string> {
   const clientSecret = process.env.TRIPLESEAT_CLIENT_SECRET;
   if (!clientId || !clientSecret) throw new TripleseatError("Tripleseat credentials are not configured");
 
-  const refreshToken = kvGet("tripleseat_refresh_token") ?? process.env.TRIPLESEAT_REFRESH_TOKEN;
+  const refreshToken = (await kvGet("tripleseat_refresh_token")) ?? process.env.TRIPLESEAT_REFRESH_TOKEN;
   const params = new URLSearchParams({ client_id: clientId, client_secret: clientSecret });
   if (refreshToken) {
     params.set("grant_type", "refresh_token");
@@ -56,7 +46,7 @@ async function accessToken(): Promise<string> {
   const text = await res.text();
   if (!res.ok) throw new TripleseatError(`Token request failed (${res.status})`, res.status, text);
   const json = JSON.parse(text) as { access_token: string; expires_in?: number; refresh_token?: string };
-  if (json.refresh_token) kvSet("tripleseat_refresh_token", json.refresh_token);
+  if (json.refresh_token) await kvSet("tripleseat_refresh_token", json.refresh_token);
   cached = { accessToken: json.access_token, expiresAt: Date.now() + (json.expires_in ?? 7200) * 1000 };
   return cached.accessToken;
 }

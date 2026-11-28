@@ -16,9 +16,9 @@ function byCategory(items: MenuItem[]): [string, MenuItem[]][] {
 
 export default async function EventSubmissionsPage({ params }: { params: Promise<{ eventId: string }> }) {
   const { eventId } = await params;
-  const form = getFormByEventId(eventId);
+  const form = await getFormByEventId(eventId);
   if (!form) notFound();
-  const submissions = listSubmissions(form.id);
+  const submissions = await listSubmissions(form.id);
 
   return (
     <div className="space-y-6">
