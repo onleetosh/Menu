@@ -3,6 +3,8 @@ export type MenuItem = {
   name: string;
   description?: string;
   category?: string;
+  /** ID of the matching item in Tripleseat Settings → Menus, used for Menu Selections writes. */
+  tripleseatItemId?: string;
 };
 
 export type MenuTemplate = {

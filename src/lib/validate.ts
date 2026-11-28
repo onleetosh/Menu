@@ -12,10 +12,17 @@ export function cleanItems(input: unknown): MenuItem[] {
     if (!name) continue;
     const category = String(r.category ?? "").trim().slice(0, 60) || undefined;
     const description = String(r.description ?? "").trim().slice(0, 300) || undefined;
+    const tripleseatItemId = String(r.tripleseatItemId ?? "").trim().replace(/\D/g, "").slice(0, 20) || undefined;
     let id = String(r.id ?? "").trim() || slugify(`${category ?? "item"}-${name}`);
     while (seen.has(id)) id = `${id}-${out.length + 1}`;
     seen.add(id);
-    out.push({ id, name, ...(category ? { category } : {}), ...(description ? { description } : {}) });
+    out.push({
+      id,
+      name,
+      ...(category ? { category } : {}),
+      ...(description ? { description } : {}),
+      ...(tripleseatItemId ? { tripleseatItemId } : {}),
+    });
   }
   return out;
 }
