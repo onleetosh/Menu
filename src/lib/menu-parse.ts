@@ -69,7 +69,7 @@ const DISH_NOTE = /^served\b|\bwith (?:your |a )?choice\b/i;
 const isSectionNote = (line: string) => {
   const head = splitItem(line).name; // ignore a dish's own "- served with ..." description
   return (
-    /^(?:available|ask|please|upon|each|per|subject)(?![\w-])/i.test(head) ||
+    /^(?:available|ask|please|upon|each|subject|per(?:-(?:person|guest))?)(?![\w-])/i.test(head) ||
     (head.split(/\s+/).length >= 5 && /\b(?:served|comes?|includes?|are|is|available|ordered)\b/i.test(head))
   );
 };
