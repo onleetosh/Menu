@@ -63,7 +63,9 @@ export function parseMenuText(text: string): MenuItem[] {
 
 const COURSE = /^(\d)\s*[-–—]\s*course\b\s*(.*)$/i;
 const CHOOSE = /\(?\s*(?:choose|select|pick)\s+(\d+|one|two|three|four)\s*\)?/i;
-const CHOICE_OF = /\bchoice of (?:(\d+|one|two|three|four)\b)?|\bchoose (\d+|one|two|three|four)\b/i;
+const CHOICE_OF = /\bchoice of\b(?:\s+(\d+|one|two|three|four)\b)?|\bchoose (\d+|one|two|three|four)\b/i;
+const DISH_NOTE = /^served\b|\bwith (?:your |a )?choice\b/i;
+const DISH_PRICE = /\s+\$?\d+(?:\.\d{2})?\s*(?:pp|per person)?$/i;
 const PAGE_COUNT = /^\d+\s+of\s+\d+$/i;
 const TABLE_HEADER = /^qty\b.*\btotal$/i;
 const WORDS: Record<string, string> = { one: "1", two: "2", three: "3", four: "4" };
@@ -71,7 +73,7 @@ const count = (n?: string) => (n ? (WORDS[n.toLowerCase()] ?? n) : "1");
 
 /** "STARTERS (Choose 3)" or "Starters (Choose 3)": a short heading carrying a choice count. */
 function isChoiceHeading(line: string): boolean {
-  const rest = line.replace(CHOOSE, "").trim();
+  const rest = line.replace(CHOOSE, "").trim().replace(/:$/, "").trim();
   return CHOOSE.test(line) && rest.length > 0 && rest.split(/\s+/).length <= 5 && /^[A-Z]/.test(rest) && !/[.,:]/.test(rest);
 }
 
@@ -99,6 +101,7 @@ function splitItem(line: string): { name: string; description?: string } {
 function parsePackageMenu(text: string): MenuItem[] {
   const items: MenuItem[] = [];
   const keys = new Set<string>();
+  const usesBullets = /^\s*[•·▪●*]/m.test(text);
   let category: string | undefined;
   let selectable = false;
   let pkg: MenuItem | undefined; // package whose rules are being read
@@ -139,6 +142,12 @@ function parsePackageMenu(text: string): MenuItem[] {
 
     if (!bullet) {
       const onlyChoose = line.replace(CHOOSE, "").trim() === "" && CHOOSE.test(line);
+      if (onlyChoose && lastPkg) {
+        if (pkg) pkg.description = pkg.description ? `${pkg.description}; ${line}` : line;
+        pkg = undefined;
+        openChoiceList(lastPkg, line);
+        continue;
+      }
       if (onlyChoose && category && !selectable) {
         category = `${category} (Choose ${count(line.match(CHOOSE)![1])})`;
         selectable = true;
@@ -148,10 +157,11 @@ function parsePackageMenu(text: string): MenuItem[] {
         pkg = lastPkg = undefined;
         const choose = line.match(CHOOSE);
         selectable = !!choose;
-        category = titleCase(line.replace(CHOOSE, "").trim()) + (choose ? ` (Choose ${count(choose[1])})` : "");
+        category = titleCase(line.replace(CHOOSE, "").trim().replace(/:$/, "").trim()) + (choose ? ` (Choose ${count(choose[1])})` : "");
         continue;
       }
-      if (lastPkg && CHOICE_OF.test(line)) {
+      const continuation = /^[a-z]/.test(line) && selectable && items.at(-1)?.category === category;
+      if (lastPkg && !continuation && CHOICE_OF.test(line) && !DISH_NOTE.test(line)) {
         if (pkg) pkg.description = pkg.description ? `${pkg.description}; ${line}` : line;
         pkg = undefined;
         openChoiceList(lastPkg, line);
@@ -165,8 +175,8 @@ function parsePackageMenu(text: string): MenuItem[] {
     }
 
     if (!selectable) continue;
-    if (bullet) {
-      const { name, description } = splitItem(line.replace(PRICE, "").replace(/[\s.\-–—]+$/, ""));
+    if (bullet || (!usesBullets && /^[A-Z]/.test(line))) {
+      const { name, description } = splitItem(line.replace(DISH_PRICE, "").replace(/[\s.\-–—]+$/, ""));
       if (name) add({ name, category, ...(description ? { description } : {}) });
     } else if (/^[a-z]/.test(line) && items.at(-1)?.category === category) {
       const prev = items[items.length - 1];
