@@ -11,30 +11,23 @@ export async function POST(req: Request, { params }: { params: Promise<{ slug: s
   if (!form) return NextResponse.json({ error: "Form not found" }, { status: 404 });
 
   const body = (await req.json().catch(() => ({}))) as {
-    guestName?: string;
-    guestEmail?: string;
     notes?: string;
     itemIds?: unknown;
   };
-  const guestName = String(body.guestName ?? "").trim().slice(0, 120);
-  const guestEmail = String(body.guestEmail ?? "").trim().slice(0, 200);
   const notes = String(body.notes ?? "").trim().slice(0, 1000) || undefined;
   const ids = new Set(Array.isArray(body.itemIds) ? body.itemIds.map(String) : []);
   const selections = form.items.filter((i) => ids.has(i.id));
 
-  if (!guestName || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(guestEmail)) {
-    return NextResponse.json({ error: "Enter your name and a valid email" }, { status: 400 });
-  }
   if (selections.length === 0) {
     return NextResponse.json({ error: "Select at least one menu item" }, { status: 400 });
   }
 
-  const submissionId = createSubmission({ formId: form.id, eventId: form.eventId, guestName, guestEmail, selections, notes });
+  const submissionId = createSubmission({ formId: form.id, eventId: form.eventId, selections, notes });
 
   let tripleseatStatus = "failed";
   let tripleseatDetail = "";
   try {
-    const result = await applySelectionsToEvent(form.eventId, selections, guestName, notes);
+    const result = await applySelectionsToEvent(form.eventId, selections, notes);
     tripleseatStatus = result.status;
     tripleseatDetail = result.detail;
   } catch (err) {
@@ -48,7 +41,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ slug: s
   let emailDetail = "";
   try {
     const result = await sendTeamEmail(
-      buildSummary({ form, guestName, guestEmail, notes, selections, tripleseatStatus, tripleseatDetail }),
+      buildSummary({ form, notes, selections, tripleseatStatus, tripleseatDetail }),
     );
     emailStatus = result.status;
     emailDetail = result.detail;

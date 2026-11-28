@@ -104,8 +104,6 @@ const toSubmission = (r: SubmissionRow): Submission => ({
   id: r.id,
   formId: r.form_id,
   eventId: r.event_id,
-  guestName: r.guest_name,
-  guestEmail: r.guest_email,
   selections: JSON.parse(r.selections_json),
   notes: r.notes,
   tripleseatStatus: r.tripleseat_status,
@@ -169,20 +167,16 @@ export function getFormByEventId(eventId: string): EventForm | null {
 export function createSubmission(input: {
   formId: number;
   eventId: string;
-  guestName: string;
-  guestEmail: string;
   selections: MenuItem[];
   notes?: string;
 }): number {
   const res = db()
     .prepare(
-      "INSERT INTO submissions (form_id, event_id, guest_name, guest_email, selections_json, notes) VALUES (?, ?, ?, ?, ?, ?)",
+      "INSERT INTO submissions (form_id, event_id, guest_name, guest_email, selections_json, notes) VALUES (?, ?, '', '', ?, ?)",
     )
     .run(
       input.formId,
       input.eventId,
-      input.guestName,
-      input.guestEmail,
       JSON.stringify(input.selections),
       input.notes ?? "",
     );

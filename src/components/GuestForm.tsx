@@ -5,8 +5,6 @@ import type { MenuItem } from "@/lib/types";
 
 export default function GuestForm({ slug, items }: { slug: string; items: MenuItem[] }) {
   const [selected, setSelected] = useState<Set<string>>(new Set());
-  const [name, setName] = useState("");
-  const [email, setEmail] = useState("");
   const [notes, setNotes] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -37,7 +35,7 @@ export default function GuestForm({ slug, items }: { slug: string; items: MenuIt
     const res = await fetch(`/api/forms/${slug}/submit`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ guestName: name, guestEmail: email, notes, itemIds: [...selected] }),
+      body: JSON.stringify({ notes, itemIds: [...selected] }),
     });
     const data = await res.json().catch(() => ({}));
     setBusy(false);
@@ -82,19 +80,9 @@ export default function GuestForm({ slug, items }: { slug: string; items: MenuIt
         </fieldset>
       ))}
 
-      <div className="card grid gap-4 sm:grid-cols-2">
-        <div>
-          <label className="label" htmlFor="guestName">Your name</label>
-          <input id="guestName" required className="input" value={name} onChange={(e) => setName(e.target.value)} />
-        </div>
-        <div>
-          <label className="label" htmlFor="guestEmail">Email</label>
-          <input id="guestEmail" type="email" required className="input" value={email} onChange={(e) => setEmail(e.target.value)} />
-        </div>
-        <div className="sm:col-span-2">
-          <label className="label" htmlFor="notes">Notes for the team (allergies, etc.)</label>
-          <textarea id="notes" className="input" rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} />
-        </div>
+      <div className="card">
+        <label className="label" htmlFor="notes">Notes for the team (allergies, etc.)</label>
+        <textarea id="notes" className="input" rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} />
       </div>
 
       {error && <p className="text-sm text-red-600">{error}</p>}

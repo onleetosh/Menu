@@ -103,12 +103,11 @@ const BLOCK_END = "--- End guest menu selections ---";
 
 const stripMarkers = (s: string) => s.replaceAll(BLOCK_START, "").replaceAll(BLOCK_END, "");
 
-export function formatMenuBlock(items: MenuItem[], rawGuestName: string, rawNotes?: string): string {
-  const guestName = stripMarkers(rawGuestName);
+export function formatMenuBlock(items: MenuItem[], rawNotes?: string): string {
   const notes = rawNotes && stripMarkers(rawNotes);
   const byCat = new Map<string, MenuItem[]>();
   for (const it of items) byCat.set(it.category || "Menu", [...(byCat.get(it.category || "Menu") ?? []), it]);
-  const lines = [BLOCK_START, `Submitted by ${guestName} on ${new Date().toISOString().slice(0, 10)}`];
+  const lines = [BLOCK_START, `Submitted via guest menu form on ${new Date().toISOString().slice(0, 10)}`];
   for (const [cat, list] of byCat) {
     lines.push("", `${cat}:`);
     for (const it of list) lines.push(stripMarkers(`- ${it.name}${it.description ? ` (${it.description})` : ""}`));
@@ -136,9 +135,9 @@ const DEFAULT_MENU_SELECTIONS_PATH = "/v1/events/{eventId}/menu_selections.json"
  * Builds the Menu Selections payload. Endpoint and body shape are unconfirmed until checked against
  * the account's API docs (Settings → API → Documentation); adjust TRIPLESEAT_MENU_SELECTIONS_PATH / this shape then.
  */
-export function buildMenuSelectionsPayload(items: MenuItem[], guestName: string, notes?: string) {
+export function buildMenuSelectionsPayload(items: MenuItem[], notes?: string) {
   const unmapped = items.filter((it) => !it.tripleseatItemId).map((it) => it.name);
-  const note = [`Guest: ${guestName}`, notes && `Notes: ${notes}`].filter(Boolean).join(" | ");
+  const note = notes ? `Guest notes: ${notes}` : "";
   return {
     unmapped,
     body: {
@@ -152,14 +151,13 @@ export function buildMenuSelectionsPayload(items: MenuItem[], guestName: string,
 async function applyToMenuSelections(
   eventId: string,
   items: MenuItem[],
-  guestName: string,
   notes?: string,
 ): Promise<ApplyResult> {
   const path = (process.env.TRIPLESEAT_MENU_SELECTIONS_PATH || DEFAULT_MENU_SELECTIONS_PATH).replace(
     "{eventId}",
     eventId,
   );
-  const { unmapped, body } = buildMenuSelectionsPayload(items, guestName, notes);
+  const { unmapped, body } = buildMenuSelectionsPayload(items, notes);
   if (unmapped.length) {
     throw new TripleseatError(`No Tripleseat item ID set for: ${unmapped.join(", ")}`);
   }
@@ -181,7 +179,6 @@ async function applyToMenuSelections(
 export async function applySelectionsToEvent(
   eventId: string,
   items: MenuItem[],
-  guestName: string,
   notes?: string,
 ): Promise<ApplyResult> {
   const testEventId = process.env.TRIPLESEAT_TEST_EVENT_ID;
@@ -189,11 +186,11 @@ export async function applySelectionsToEvent(
     throw new TripleseatError(`Refusing to write to event ${eventId}: only test event ${testEventId} is allowed`);
   }
   if (process.env.TRIPLESEAT_WRITE_MODE === "menu_selections") {
-    return applyToMenuSelections(eventId, items, guestName, notes);
+    return applyToMenuSelections(eventId, items, notes);
   }
 
   const field = process.env.TRIPLESEAT_MENU_FIELD || "menu_notes";
-  const block = formatMenuBlock(items, guestName, notes);
+  const block = formatMenuBlock(items, notes);
 
   if (process.env.TRIPLESEAT_DRY_RUN === "1") {
     return { status: "dry_run", detail: `PUT /v1/events/${eventId}.json { event: { ${field}: ... } }\n${block}` };

@@ -39,12 +39,7 @@ export default async function EventSubmissionsPage({ params }: { params: Promise
         submissions.map((s) => (
           <article key={s.id} className="card space-y-3" data-testid="submission">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
-              <div>
-                <h2 className="font-semibold">{s.guestName}</h2>
-                <a href={`mailto:${s.guestEmail}`} className="text-sm underline">
-                  {s.guestEmail}
-                </a>
-              </div>
+              <h2 className="font-semibold">Submission #{s.id}</h2>
               <span className="text-xs text-stone-500">{s.createdAt} UTC</span>
             </div>
             <div className="grid gap-3 sm:grid-cols-2">

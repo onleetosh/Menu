@@ -28,8 +28,6 @@ export type Submission = {
   id: number;
   formId: number;
   eventId: string;
-  guestName: string;
-  guestEmail: string;
   selections: MenuItem[];
   notes: string;
   tripleseatStatus: string;

@@ -7,24 +7,22 @@ const esc = (s: string) =>
 
 export function buildSummary(input: {
   form: EventForm;
-  guestName: string;
-  guestEmail: string;
   notes?: string;
   selections: MenuItem[];
   tripleseatStatus: string;
   tripleseatDetail: string;
 }) {
-  const { form, guestName, guestEmail, notes, selections, tripleseatStatus, tripleseatDetail } = input;
+  const { form, notes, selections, tripleseatStatus, tripleseatDetail } = input;
   const groups = new Map<string, MenuItem[]>();
   for (const it of selections) groups.set(it.category || "Menu", [...(groups.get(it.category || "Menu") ?? []), it]);
 
   const subject = `Menu selections for event ${form.eventId}: ${form.title}`;
   const textLines = [
-    `${guestName} <${guestEmail}> submitted menu selections for event ${form.eventId} (${form.title}).`,
+    `A guest submitted menu selections for event ${form.eventId} (${form.title}).`,
     "",
   ];
   let html = `<h2 style="margin:0 0 8px">${esc(form.title)}</h2>
-<p style="margin:0 0 16px;color:#555">Tripleseat event <b>${esc(form.eventId)}</b> · submitted by ${esc(guestName)} (${esc(guestEmail)})</p>`;
+<p style="margin:0 0 16px;color:#555">Tripleseat event <b>${esc(form.eventId)}</b> · guest menu form submission</p>`;
   for (const [cat, list] of groups) {
     textLines.push(`${cat}:`, ...list.map((i) => `  - ${i.name}`), "");
     html += `<h3 style="margin:16px 0 4px">${esc(cat)}</h3><ul style="margin:0">${list
