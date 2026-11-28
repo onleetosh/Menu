@@ -104,10 +104,10 @@ flowchart TD
 |---|---|---|
 | Front end / interface | Next.js 15 (App Router) + React + Tailwind | One codebase for team page, guest page and API routes |
 | Back end / automation logic | Next.js API routes (Node runtime) | Submission handler runs Tripleseat update + email in one request |
-| Data | SQLite (`better-sqlite3`), file at `data/app.db` | Zero-setup local DB for templates, forms and submission log |
+| Data | SQLite via `@libsql/client`: Turso in production, local file `data/app.db` in development | Same schema and queries everywhere; Turso persists data on serverless hosts |
 | PDF extraction | `pdf-parse` v2 + heuristic parser (`src/lib/menu-parse.ts`) | Turns their existing menu PDFs into editable items |
 | Outside services / APIs | Tripleseat REST API v1 (OAuth 2.0), Resend (SendGrid fallback) | Write picks to the event; send the team summary |
-| Hosting / where it runs | Local / any Node host (needs a writable disk for SQLite) | Simple MVP; Render/Fly with a volume later |
+| Hosting / where it runs | Vercel + Turso (or Render with a disk via `render.yaml`) | Free tiers; no server to manage |
 | Access control | Shared team PIN → signed httpOnly cookie (middleware) | "Private but simple", no accounts |
 
 ### Architecture
@@ -118,7 +118,7 @@ flowchart LR
     T1["/team: upload PDF or pick template"] --> T2["Review / edit items"] --> T3["Create Menu Form → /f/:slug"]
   end
   T1 -- "POST /api/team/parse-pdf" --> P["pdf-parse + menu parser"]
-  T3 -- "POST /api/team/forms" --> D[("SQLite: templates, forms, submissions")]
+  T3 -- "POST /api/team/forms" --> D[("Turso / SQLite: templates, forms, submissions")]
   G["Guest opens /f/:slug"] --> GF["Checkbox form"]
   GF -- "POST /api/forms/:slug/submit" --> S["Submission handler"]
   S --> D
@@ -127,7 +127,7 @@ flowchart LR
 ```
 
 #### How the Tripleseat write works
-- Token: `TRIPLESEAT_ACCESS_TOKEN`, or refresh-token grant (rotated token stored in SQLite), or `client_credentials`.
+- Token: `TRIPLESEAT_ACCESS_TOKEN`, or refresh-token grant (rotated token stored in the database), or `client_credentials`.
 - `applySelectionsToEvent` (`src/lib/tripleseat.ts`) reads the event, replaces a delimited `--- Guest menu selections ---` block in the configured event field (`TRIPLESEAT_MENU_FIELD`), `PUT`s it back, then re-reads the event to confirm the change.
 - Menu Selections mode (`TRIPLESEAT_WRITE_MODE=menu_selections`): staff enter each item's Tripleseat item ID (from Settings → Menus) in the review editor; on submit, each selected item is `POST`ed to the event's Menu Selections (`TRIPLESEAT_MENU_SELECTIONS_PATH`). The endpoint and body shape are unconfirmed until checked against the account's API docs; submissions with unmapped items are rejected with a clear status rather than partially written.
 - Safety: when `TRIPLESEAT_TEST_EVENT_ID` is set, writes to any other event are refused. `TRIPLESEAT_DRY_RUN=1` logs the payload instead of calling Tripleseat.
@@ -143,6 +143,20 @@ npm run dev                  # http://localhost:3000/team
 ```
 
 `samples/sample-menu.pdf` is a test menu for the PDF upload path.
+
+### Deploy on Vercel + Turso
+
+1. Create a free Turso database and token (Turso CLI; on Windows use WSL, or create them in the Turso web dashboard):
+   ```bash
+   turso db create menu-selections
+   turso db show menu-selections --url      # TURSO_DATABASE_URL (libsql://…)
+   turso db tokens create menu-selections   # TURSO_AUTH_TOKEN
+   ```
+2. In Vercel, **Add New → Project**, import this repo, choose the `devin` branch for Production (or merge first). The framework is detected as Next.js; no `vercel.json` is needed.
+3. Under **Settings → Environment Variables** set `TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN`, `TEAM_PIN`, `SESSION_SECRET` (`openssl rand -hex 32`), `TRIPLESEAT_DRY_RUN=1`, and optionally `APP_BASE_URL` (your Vercel domain), the Tripleseat values and the email values (`RESEND_API_KEY` or `SENDGRID_API_KEY`, `EMAIL_FROM` on a verified domain, `TEAM_EMAIL`). Then deploy.
+4. Tables are created on the first request. To add the sample templates, run once from your machine with the Turso values set: `TURSO_DATABASE_URL=… TURSO_AUTH_TOKEN=… npm run db:seed`.
+
+PIN-lockout counters are stored in the database too, so they hold across Vercel's serverless instances.
 
 ### Deploy on Render
 
