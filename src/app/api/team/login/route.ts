@@ -1,10 +1,10 @@
 import { NextResponse } from "next/server";
-import { TEAM_COOKIE, teamToken } from "@/lib/session";
+import { TEAM_COOKIE, teamAuthConfigured, teamToken } from "@/lib/session";
 
 export async function POST(req: Request) {
   const { pin } = (await req.json().catch(() => ({}))) as { pin?: string };
-  if (!process.env.TEAM_PIN) {
-    return NextResponse.json({ error: "TEAM_PIN is not configured" }, { status: 500 });
+  if (!teamAuthConfigured()) {
+    return NextResponse.json({ error: "Set TEAM_PIN and a random SESSION_SECRET in .env.local" }, { status: 500 });
   }
   if (pin !== process.env.TEAM_PIN) {
     return NextResponse.json({ error: "Wrong PIN" }, { status: 401 });
