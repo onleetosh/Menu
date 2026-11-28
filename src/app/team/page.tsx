@@ -5,8 +5,16 @@ import { listForms, listSubmissions, listTemplates } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
 
-export default async function TeamPage() {
-  const forms = listForms();
+// Menu Forms pagination: the table shows FORMS_PER_PAGE forms at a time (newest first).
+// The current page comes from the URL (?page=2), so Previous/Next are plain links and
+// out-of-range values are clamped to the first/last page.
+const FORMS_PER_PAGE = 10;
+
+export default async function TeamPage({ searchParams }: { searchParams: Promise<{ page?: string }> }) {
+  const allForms = listForms();
+  const pageCount = Math.max(1, Math.ceil(allForms.length / FORMS_PER_PAGE));
+  const page = Math.min(pageCount, Math.max(1, Number.parseInt((await searchParams).page ?? "1", 10) || 1));
+  const forms = allForms.slice((page - 1) * FORMS_PER_PAGE, page * FORMS_PER_PAGE);
   const submissions = listSubmissions();
   const h = await headers();
   const base = process.env.APP_BASE_URL?.replace(/\/$/, "") || `http://${h.get("host")}`;
@@ -20,8 +28,8 @@ export default async function TeamPage() {
       <FormBuilder templates={listTemplates()} />
 
       <section className="card space-y-3">
-        <h2 className="text-lg font-semibold">Published forms</h2>
-        {forms.length === 0 ? (
+        <h2 className="text-lg font-semibold">Menu Forms</h2>
+        {allForms.length === 0 ? (
           <p className="text-sm text-stone-500">No forms yet.</p>
         ) : (
           <table className="w-full text-left text-sm [&_td]:pr-3 [&_th]:pr-3">
@@ -63,6 +71,29 @@ export default async function TeamPage() {
               })}
             </tbody>
           </table>
+        )}
+        {/* Menu Forms pagination controls: only shown when there are more than FORMS_PER_PAGE forms. */}
+        {pageCount > 1 && (
+          <nav className="flex items-center justify-between text-sm" aria-label="Menu Forms pages">
+            <span className="text-stone-500">
+              Showing {(page - 1) * FORMS_PER_PAGE + 1}–{(page - 1) * FORMS_PER_PAGE + forms.length} of {allForms.length}
+            </span>
+            <span className="flex gap-3">
+              {page > 1 ? (
+                <Link href={`/team?page=${page - 1}`} className="underline">← Previous</Link>
+              ) : (
+                <span className="text-stone-300">← Previous</span>
+              )}
+              <span>
+                Page {page} of {pageCount}
+              </span>
+              {page < pageCount ? (
+                <Link href={`/team?page=${page + 1}`} className="underline">Next →</Link>
+              ) : (
+                <span className="text-stone-300">Next →</span>
+              )}
+            </span>
+          </nav>
         )}
       </section>
     </div>
