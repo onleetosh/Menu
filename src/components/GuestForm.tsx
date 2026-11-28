@@ -48,7 +48,7 @@ export default function GuestForm({ slug, items }: { slug: string; items: MenuIt
   if (done) {
     return (
       <div className="card space-y-3" data-testid="confirmation">
-        <h2 className="text-lg font-semibold">Thank you! Your selections were sent to the events team.</h2>
+        <h2 className="text-lg font-semibold">Thank you! We received your selections. The events team will follow up if anything is unclear.</h2>
         <ul className="list-disc pl-5 text-sm">
           {done.map((i) => (
             <li key={i.id}>{i.name}</li>
