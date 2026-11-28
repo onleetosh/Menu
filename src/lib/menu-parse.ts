@@ -110,6 +110,7 @@ function parsePackageMenu(text: string): MenuItem[] {
   const items: MenuItem[] = [];
   const keys = new Set<string>();
   const unbulleted = new Set<string>();
+  let afterItem = false; // lowercase wrap lines only continue a dish, never a skipped note
   let sectionBulleted = false; // once a section uses bullets, its unbulleted lines are notes
   let category: string | undefined;
   let selectable = false;
@@ -137,6 +138,8 @@ function parsePackageMenu(text: string): MenuItem[] {
 
   for (const raw of text.split(/\r?\n/)) {
     if (PAGE_MARKER.test(raw.trim())) continue;
+    const continuesItem = afterItem;
+    afterItem = false;
     const bullet = /^\s*[•·▪●*-]/.test(raw);
     const line = raw.replace(/^[\s•·▪●*-]+/, "").replace(/\s+/g, " ").trim();
     if (!line || PAGE_COUNT.test(line) || TABLE_HEADER.test(line)) continue;
@@ -202,9 +205,11 @@ function parsePackageMenu(text: string): MenuItem[] {
       const { name, description } = splitItem(line.replace(DISH_PRICE, "").replace(/[\s.\-–—]+$/, ""));
       const added = name ? add({ name, category, ...(description ? { description } : {}) }) : undefined;
       if (added && !bullet) unbulleted.add(added.id);
-    } else if (/^[a-z]/.test(line) && items.at(-1)?.category === category) {
+      afterItem = !!added;
+    } else if (/^[a-z]/.test(line) && continuesItem && items.at(-1)?.category === category) {
       const prev = items[items.length - 1];
       prev.description = prev.description ? `${prev.description} ${line}` : line;
+      afterItem = true;
     }
   }
   return items;
