@@ -3,7 +3,8 @@ import { extractPdfText, parseMenuText } from "@/lib/menu-parse";
 
 export const runtime = "nodejs";
 
-const MAX_BYTES = 10 * 1024 * 1024;
+// Vercel functions reject request bodies over 4.5 MB, so keep uploads under 4 MB everywhere.
+const MAX_PDF_BYTES = 4 * 1024 * 1024;
 
 export async function POST(req: Request) {
   const form = await req.formData();
@@ -11,8 +12,8 @@ export async function POST(req: Request) {
   if (!(file instanceof File)) {
     return NextResponse.json({ error: "Upload a PDF in the 'file' field" }, { status: 400 });
   }
-  if (file.size > MAX_BYTES) {
-    return NextResponse.json({ error: "PDF is larger than 10 MB" }, { status: 413 });
+  if (file.size > MAX_PDF_BYTES) {
+    return NextResponse.json({ error: "PDF is larger than 4 MB" }, { status: 413 });
   }
   const bytes = new Uint8Array(await file.arrayBuffer());
   if (String.fromCharCode(...bytes.slice(0, 4)) !== "%PDF") {

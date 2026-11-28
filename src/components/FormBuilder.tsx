@@ -43,6 +43,8 @@ export default function FormBuilder({ templates }: { templates: MenuTemplate[] }
       return;
     }
     if (!file) return setError("Choose a menu PDF.");
+    // Hosting (Vercel) rejects uploads over 4.5 MB before they reach the app; same 4 MB cap as the API.
+    if (file.size > 4 * 1024 * 1024) return setError("PDF is larger than 4 MB. Compress it or export a smaller copy.");
     setBusy(true);
     const fd = new FormData();
     fd.append("file", file);

@@ -156,7 +156,7 @@ npm run dev                  # http://localhost:3000/team
 3. Under **Settings → Environment Variables** set `TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN`, `TEAM_PIN`, `SESSION_SECRET` (`openssl rand -hex 32`), `TRIPLESEAT_DRY_RUN=1`, and optionally `APP_BASE_URL` (your Vercel domain), the Tripleseat values and the email values (`RESEND_API_KEY` or `SENDGRID_API_KEY`, `EMAIL_FROM` on a verified domain, `TEAM_EMAIL`). Then deploy.
 4. Tables are created on the first request. To add the sample templates, run once from your machine with the Turso values set: `TURSO_DATABASE_URL=… TURSO_AUTH_TOKEN=… npm run db:seed`.
 
-PIN-lockout counters are stored in the database too, so they hold across Vercel's serverless instances.
+Menu PDF uploads are capped at 4 MB because Vercel functions reject request bodies over 4.5 MB. PIN-lockout counters are stored in the database too, so they hold across Vercel's serverless instances.
 
 ### Deploy on Render
 
