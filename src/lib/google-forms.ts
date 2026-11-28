@@ -34,13 +34,15 @@ async function requestGoogle(
   const data: unknown = await response.json().catch(() => null);
   if (!response.ok) {
     const apiError = isRecord(data) && isRecord(data.error) ? data.error.message : undefined;
+    const oauthCode = isRecord(data) && typeof data.error === "string" ? data.error : undefined;
     const oauthError = isRecord(data) ? data.error_description : undefined;
-    const detail =
-      typeof apiError === "string"
-        ? apiError
-        : typeof oauthError === "string"
-          ? oauthError
-          : response.statusText;
+    const detail = [
+      typeof apiError === "string" ? apiError : undefined,
+      oauthCode,
+      typeof oauthError === "string" ? oauthError : undefined,
+    ]
+      .filter(Boolean)
+      .join(": ") || response.statusText;
     throw new GoogleFormsError(`${label} failed (${response.status}): ${detail}`);
   }
   if (!isRecord(data)) throw new GoogleFormsError(`${label} returned an invalid response`);
