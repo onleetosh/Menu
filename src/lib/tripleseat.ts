@@ -96,13 +96,17 @@ export async function getEvent(eventId: string): Promise<TripleseatEvent> {
 const BLOCK_START = "--- Guest menu selections ---";
 const BLOCK_END = "--- End guest menu selections ---";
 
-export function formatMenuBlock(items: MenuItem[], guestName: string, notes?: string): string {
+const stripMarkers = (s: string) => s.replaceAll(BLOCK_START, "").replaceAll(BLOCK_END, "");
+
+export function formatMenuBlock(items: MenuItem[], rawGuestName: string, rawNotes?: string): string {
+  const guestName = stripMarkers(rawGuestName);
+  const notes = rawNotes && stripMarkers(rawNotes);
   const byCat = new Map<string, MenuItem[]>();
   for (const it of items) byCat.set(it.category || "Menu", [...(byCat.get(it.category || "Menu") ?? []), it]);
   const lines = [BLOCK_START, `Submitted by ${guestName} on ${new Date().toISOString().slice(0, 10)}`];
   for (const [cat, list] of byCat) {
     lines.push("", `${cat}:`);
-    for (const it of list) lines.push(`- ${it.name}${it.description ? ` (${it.description})` : ""}`);
+    for (const it of list) lines.push(stripMarkers(`- ${it.name}${it.description ? ` (${it.description})` : ""}`));
   }
   if (notes) lines.push("", `Guest notes: ${notes}`);
   lines.push(BLOCK_END);
