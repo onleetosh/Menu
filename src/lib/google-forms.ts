@@ -186,3 +186,56 @@ export async function createGoogleMenuForm(input: {
     editUrl: `https://docs.google.com/forms/d/${encodeURIComponent(created.formId)}/edit`,
   };
 }
+
+export type GoogleFormResponse = {
+  id: string;
+  submittedAt: string;
+  answers: { question: string; values: string[] }[];
+};
+
+/** Reads a form's responses (newest first), with answers in the form's question order. */
+export async function listGoogleFormResponses(formId: string): Promise<GoogleFormResponse[]> {
+  const accessToken = await getAccessToken();
+  const init = { headers: { Authorization: `Bearer ${accessToken}` } };
+  const base = `https://forms.googleapis.com/v1/forms/${encodeURIComponent(formId)}`;
+
+  const form = await requestGoogle(base, init, "Google Form lookup");
+  const questions: { id: string; title: string }[] = [];
+  for (const item of Array.isArray(form.items) ? form.items : []) {
+    if (!isRecord(item) || !isRecord(item.questionItem) || !isRecord(item.questionItem.question)) continue;
+    const id = item.questionItem.question.questionId;
+    if (typeof id === "string") questions.push({ id, title: typeof item.title === "string" ? item.title : "Question" });
+  }
+
+  const raw: Record<string, unknown>[] = [];
+  let pageToken = "";
+  do {
+    const page = await requestGoogle(
+      `${base}/responses${pageToken ? `?pageToken=${encodeURIComponent(pageToken)}` : ""}`,
+      init,
+      "Google Form responses",
+    );
+    if (Array.isArray(page.responses)) raw.push(...page.responses.filter(isRecord));
+    pageToken = typeof page.nextPageToken === "string" ? page.nextPageToken : "";
+  } while (pageToken);
+
+  return raw
+    .map((r) => {
+      const answers = isRecord(r.answers) ? r.answers : {};
+      return {
+        id: String(r.responseId ?? ""),
+        submittedAt: String(r.lastSubmittedTime ?? r.createTime ?? ""),
+        answers: questions
+          .map((q) => {
+            const answer = answers[q.id];
+            const text = isRecord(answer) && isRecord(answer.textAnswers) ? answer.textAnswers.answers : [];
+            const values = (Array.isArray(text) ? text : [])
+              .map((a) => (isRecord(a) && typeof a.value === "string" ? a.value : ""))
+              .filter(Boolean);
+            return { question: q.title, values };
+          })
+          .filter((a) => a.values.length > 0),
+      };
+    })
+    .sort((a, b) => b.submittedAt.localeCompare(a.submittedAt));
+}
