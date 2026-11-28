@@ -28,5 +28,10 @@ export function cleanItems(input: unknown): MenuItem[] {
 }
 
 export function appBaseUrl(req: Request): string {
-  return (process.env.APP_BASE_URL || process.env.RENDER_EXTERNAL_URL)?.replace(/\/$/, "") || new URL(req.url).origin;
+  const configured = (process.env.APP_BASE_URL || process.env.RENDER_EXTERNAL_URL)?.replace(/\/$/, "");
+  if (configured) return configured;
+  // Behind a proxy (Vercel, preview tunnels) req.url can carry the internal host; prefer the forwarded one.
+  const host = req.headers.get("x-forwarded-host")?.split(",")[0].trim();
+  const proto = req.headers.get("x-forwarded-proto")?.split(",")[0].trim() || "https";
+  return host ? `${proto}://${host}` : new URL(req.url).origin;
 }
