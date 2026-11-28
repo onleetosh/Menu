@@ -49,7 +49,8 @@ services:
         sync: false
       - key: SENDGRID_API_KEY
         sync: false
+      # A sender on a domain verified with Resend/SendGrid, e.g. Menu Selections <events@yourdomain.com>
       - key: EMAIL_FROM
-        value: Menu Selections <onboarding@resend.dev>
+        sync: false
       - key: TEAM_EMAIL
         sync: false
