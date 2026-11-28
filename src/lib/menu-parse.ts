@@ -138,6 +138,10 @@ function parsePackageMenu(text: string): MenuItem[] {
 
   for (const raw of text.split(/\r?\n/)) {
     if (PAGE_MARKER.test(raw.trim())) continue;
+    if (/^[-–—_=*·•\s]{3,}$/.test(raw.trim())) {
+      afterItem = false; // divider line ends the previous dish
+      continue;
+    }
     const bullet = /^\s*[•·▪●*-]/.test(raw);
     const line = raw.replace(/^[\s•·▪●*-]+/, "").replace(/\s+/g, " ").trim();
     if (!line || PAGE_COUNT.test(line) || TABLE_HEADER.test(line)) continue;
