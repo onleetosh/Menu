@@ -62,13 +62,25 @@ export function parseMenuText(text: string): MenuItem[] {
 }
 
 const COURSE = /^(\d)\s*[-–—]\s*course\b\s*(.*)$/i;
-const CHOOSE = /\(?\s*(?:choose|select|pick)\s+(\d+|one|two|three)\s*\)?/i;
+const CHOOSE = /\(?\s*(?:choose|select|pick)\s+(\d+|one|two|three|four)\s*\)?/i;
+const CHOICE_OF = /\bchoice of (?:(\d+|one|two|three|four)\b)?|\bchoose (\d+|one|two|three|four)\b/i;
 const PAGE_COUNT = /^\d+\s+of\s+\d+$/i;
 const TABLE_HEADER = /^qty\b.*\btotal$/i;
+const WORDS: Record<string, string> = { one: "1", two: "2", three: "3", four: "4" };
+const count = (n?: string) => (n ? (WORDS[n.toLowerCase()] ?? n) : "1");
 
-/** Menus built around course packages and "(Choose N)" sections, like large-party event menus. */
+/** "STARTERS (Choose 3)" or "Starters (Choose 3)": a short heading carrying a choice count. */
+function isChoiceHeading(line: string): boolean {
+  const rest = line.replace(CHOOSE, "").trim();
+  return CHOOSE.test(line) && rest.length > 0 && rest.split(/\s+/).length <= 5 && /^[A-Z]/.test(rest) && !/[.,:]/.test(rest);
+}
+
+/** Menus built around course packages and "(Choose N)" section headings, like large-party event menus. */
 function isPackageMenu(text: string): boolean {
-  return text.split(/\r?\n/).some((l) => COURSE.test(l.replace(/^[•·\s]+/, "").trim()) || /\(choose\s+\d+\)/i.test(l));
+  return text.split(/\r?\n/).some((raw) => {
+    const l = raw.replace(/^[•·\s]+/, "").trim();
+    return COURSE.test(l) || (!/^\s*[•·▪●*]/.test(raw) && isChoiceHeading(l));
+  });
 }
 
 const titleCase = (s: string) => s.toLowerCase().replace(/(^|[\s(&/-])([a-z])/g, (_, p, c) => p + c.toUpperCase());
@@ -81,62 +93,81 @@ function splitItem(line: string): { name: string; description?: string } {
 
 /**
  * Package menus: only guest choices become items — the course packages ("Party Size")
- * and bulleted dishes under "(Choose N)" sections or a package's "choice of" list.
+ * and bulleted dishes under "(Choose N)" sections or a package's "choice of" lists.
  * Fixed items ("served for the table"), package rules, prices and headers are skipped.
  */
 function parsePackageMenu(text: string): MenuItem[] {
   const items: MenuItem[] = [];
-  const seen = new Set<string>();
+  const keys = new Set<string>();
   let category: string | undefined;
   let selectable = false;
-  let pkg: MenuItem | undefined;
+  let pkg: MenuItem | undefined; // package whose rules are being read
+  let lastPkg: MenuItem | undefined; // package that owns the current "choice of" lists
+  let choiceLists = 0;
 
   const add = (item: Omit<MenuItem, "id">) => {
-    const id = slugify(`${item.category ?? "item"}-${item.name}`) || `item-${items.length + 1}`;
-    if (seen.has(id)) return undefined;
-    seen.add(id);
+    const key = [item.category, item.name, item.description].join("|").toLowerCase();
+    if (keys.has(key)) return undefined;
+    keys.add(key);
+    let id = slugify(`${item.category ?? "item"}-${item.name}`) || `item-${items.length + 1}`;
+    while (items.some((i) => i.id === id)) id = `${id}-${items.length + 1}`;
     const full = { id, ...item };
     items.push(full);
     return full;
+  };
+  const openChoiceList = (owner: MenuItem, line: string) => {
+    const m = line.match(CHOICE_OF);
+    choiceLists += 1;
+    category = `${owner.name} Add-on${choiceLists > 1 ? ` ${choiceLists}` : ""} (Choose ${count(m?.[1] ?? m?.[2])})`;
+    selectable = true;
   };
 
   for (const raw of text.split(/\r?\n/)) {
     if (PAGE_MARKER.test(raw.trim())) continue;
     const bullet = /^\s*[•·▪●*-]/.test(raw);
     const line = raw.replace(/^[\s•·▪●*-]+/, "").replace(/\s+/g, " ").trim();
-    if (!line || PAGE_MARKER.test(line) || PAGE_COUNT.test(line) || TABLE_HEADER.test(line)) continue;
+    if (!line || PAGE_COUNT.test(line) || TABLE_HEADER.test(line)) continue;
 
     const course = line.match(COURSE);
     if (course) {
-      const name = `${course[1]}-Course ${titleCase(course[2] || "Menu")}`.trim();
-      pkg = add({ name, category: "Party Size" });
+      pkg = lastPkg = add({ name: `${course[1]}-Course ${titleCase(course[2] || "Menu")}`.trim(), category: "Party Size" });
+      choiceLists = 0;
       selectable = false;
       category = undefined;
       continue;
     }
 
-    if (isHeading(line.replace(CHOOSE, ""))) {
-      pkg = undefined;
-      const choose = line.match(CHOOSE);
-      selectable = !!choose;
-      category = titleCase(line.replace(CHOOSE, "").trim()) + (choose ? ` (Choose ${choose[1]})` : "");
-      continue;
+    if (!bullet) {
+      const onlyChoose = line.replace(CHOOSE, "").trim() === "" && CHOOSE.test(line);
+      if (onlyChoose && category && !selectable) {
+        category = `${category} (Choose ${count(line.match(CHOOSE)![1])})`;
+        selectable = true;
+        continue;
+      }
+      if (isChoiceHeading(line) || isHeading(line)) {
+        pkg = lastPkg = undefined;
+        const choose = line.match(CHOOSE);
+        selectable = !!choose;
+        category = titleCase(line.replace(CHOOSE, "").trim()) + (choose ? ` (Choose ${count(choose[1])})` : "");
+        continue;
+      }
+      if (lastPkg && CHOICE_OF.test(line)) {
+        if (pkg) pkg.description = pkg.description ? `${pkg.description}; ${line}` : line;
+        pkg = undefined;
+        openChoiceList(lastPkg, line);
+        continue;
+      }
     }
 
     if (pkg) {
-      // Inside a package block: price and rules describe the package; a "choice of" line opens a choice list.
       pkg.description = pkg.description ? `${pkg.description}; ${line}` : line;
-      if (/\bchoice of\b|\bchoose\b/i.test(line) && !bullet) {
-        category = `${pkg.name} Add-on (Choose 1)`;
-        selectable = true;
-        pkg = undefined;
-      }
       continue;
     }
 
     if (!selectable) continue;
     if (bullet) {
-      add({ ...splitItem(line), category });
+      const { name, description } = splitItem(line.replace(PRICE, "").replace(/[\s.\-–—]+$/, ""));
+      if (name) add({ name, category, ...(description ? { description } : {}) });
     } else if (/^[a-z]/.test(line) && items.at(-1)?.category === category) {
       const prev = items[items.length - 1];
       prev.description = prev.description ? `${prev.description} ${line}` : line;
