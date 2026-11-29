@@ -149,15 +149,16 @@ export async function createGoogleMenuForm(input: {
   ];
 
   for (const [category, items] of groups) {
+    const singleChoice = category === "Party Size" || /\(Choose\s+1\)/i.test(category);
     requests.push({
       createItem: {
         item: {
           title: `Choose ${category} items`,
           questionItem: {
             question: {
-              required: false,
+              required: category === "Party Size",
               choiceQuestion: {
-                type: "CHECKBOX",
+                type: singleChoice ? "RADIO" : "CHECKBOX",
                 shuffle: false,
                 options: items.map((item) => ({ value: googleOptionValue(item) })),
               },

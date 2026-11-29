@@ -74,7 +74,7 @@ flowchart TD
 
 | Feature (what it does) | Benefit for the partner | MVP or Later? |
 |---|---|---|
-| Team page: build a form for an event from a menu PDF (auto-extracted, then reviewed/edited) or a saved template | Reuses the menus they already have; no retyping item lists | MVP |
+| Team page: build a form for an event from a menu PDF or Excel workbook (parsed, then reviewed/edited), or a saved template | Reuses the menus they already have; no retyping item lists | MVP |
 | Guest link: a public Google Form with menu checkboxes, one form per event | Hosts can respond without visiting the deployed app | MVP |
 | Review responses in Google Forms | The events team can see each guest's selections in the form owner's Google account | MVP |
 | Automatically write picks to Tripleseat, email the team, and log in SQLite | Removes manual follow-up | Later |
@@ -82,7 +82,7 @@ flowchart TD
 | Quantities / per-guest counts, choice limits per course | Fits plated dinners with counts | Later |
 
 **MVP (2–3 features):**
-- Team form builder (PDF upload with review screen, or saved template); no app-level login, so keep the staff deployment protected
+- Team form builder (PDF/Excel upload with review screen, or saved template); no app-level login, so keep the staff deployment protected
 - Public Google Form with checkboxes, generated for each event
 - Responses reviewed in the app (event View page); staff click **Send to Tripleseat** per response. No automatic email for these forms
 
@@ -107,6 +107,7 @@ flowchart TD
 | Back end / form generation | Next.js API route + Google Forms API (OAuth) | Creates a public responder link per event |
 | Data | SQLite via `@libsql/client`: Turso in production, local file `data/app.db` in development | Stores form metadata; guest responses are reviewed in Google Forms |
 | PDF extraction | `pdf-parse` v2 + heuristic parser (`src/lib/menu-parse.ts`) | Turns their existing menu PDFs into editable items |
+| Excel extraction | SheetJS (`xlsx`) | Imports `.xlsx` and `.xls` menu workbooks by Category and Menu Item columns |
 | Outside services / APIs | Google Forms API (OAuth); legacy Tripleseat and email integrations | Google Forms owns the public form and its responses |
 | Hosting / where it runs | Vercel + Turso (or Render with a disk via `render.yaml`) | Free tiers; no server to manage |
 | Access control | Vercel deployment protection for staff; Google Forms responder links for guests | Guests do not need access to the Vercel app |
@@ -116,9 +117,10 @@ flowchart TD
 ```mermaid
 flowchart LR
   subgraph Team["Events team"]
-    T1["/team: upload PDF or pick template"] --> T2["Review / edit items"] --> T3["Create Google Form"]
+    T1["/team: upload PDF/Excel or pick template"] --> T2["Review / edit items"] --> T3["Create Google Form"]
   end
   T1 -- "POST /api/team/parse-pdf" --> P["pdf-parse + menu parser"]
+  T1 -- "POST /api/team/parse-excel" --> X["SheetJS workbook parser"]
   T3 -- "POST /api/team/forms · OAuth" --> API["Google Forms API"]
   API --> GF["Public Google Form · unique responder URL"]
   GF --> R["Team reviews responses in Google Forms"]
@@ -170,7 +172,7 @@ npm run dev                  # http://localhost:3000/team
 4. Under **Settings → Environment Variables** set `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, and `GOOGLE_REFRESH_TOKEN` for Production (and Preview if you test there), using the Google account that should own generated forms. Also set `TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN`, and optionally `APP_BASE_URL` (your Vercel domain). The account that authorizes the OAuth client owns the forms.
 5. Tables are created on the first request. To add the sample templates, run once from your machine with the Turso values set: `TURSO_DATABASE_URL=… TURSO_AUTH_TOKEN=… npm run db:seed`.
 
-Menu PDF uploads are capped at 4 MB because Vercel functions reject request bodies over 4.5 MB.
+Menu PDF and Excel uploads are capped at 4 MB because Vercel functions reject request bodies over 4.5 MB. Excel workbooks need Category and Menu Item columns. Package rows become Party Size options with their prices and selection rules in the description; detailed menu rows become category questions, with additional prices included in item descriptions.
 
 Generated forms are published and shared with anyone as responders; Google Workspace policies may block public sharing, in which case form creation reports an error. Forms ask guests for required name and email text fields; email is not verified by Google, and guests do not need to sign in. Test the responder link in a private browser window. OAuth consent apps left in Testing mode can have refresh tokens expire after seven days.
 
@@ -193,11 +195,11 @@ Generated forms are published and shared with anyone as responders; Google Works
 
 **The problem we heard:** getting a host's menu picks means emailing a PDF, chasing a reply, and retyping it into Tripleseat for every event.
 
-**What we're building:** the events team uploads a menu PDF or selects a template, then generates a public Google Form link for the host. The team reviews responses in the Google Forms account that created the form.
+**What we're building:** the events team uploads a menu PDF or Excel workbook, or selects a template, then generates a public Google Form link for the host. The team reviews responses in the Google Forms account that created the form.
 
 **How it will help:** guests can respond without accessing the Vercel app, and the event team can review each response in Google Forms.
 
-**What you'll need to do:** configure Google Forms OAuth once; for each event, enter the event number, upload the menu PDF (or pick a saved menu), review the parsed items, and send the generated Google Form link.
+**What you'll need to do:** configure Google Forms OAuth once; for each event, enter the event number, upload a menu PDF or Excel workbook (or pick a saved menu), review the parsed items, and send the generated Google Form link.
 
 **What it won't do (yet):** send responses to Tripleseat without a staff click, send response-summary emails, start when an event is booked, take payments, or read email replies.
 
@@ -207,7 +209,7 @@ Generated forms are published and shared with anyone as responders; Google Works
 
 *Current flow: create a Google Form → guest submits → team reviews responses in the app (or in Google Forms).*
 
-1. Team creates a Google Form from a menu PDF or saved template
+1. Team creates a Google Form from a menu PDF, Excel workbook, or saved template
 2. Guest opens the public Google Forms link and submits selections
 3. Team sees the response count in **Menu Forms** and reviews each response on the event's View page
 
