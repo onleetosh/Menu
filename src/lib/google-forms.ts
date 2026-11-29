@@ -141,45 +141,134 @@ export async function createGoogleMenuForm(input: {
     groups.set(category, [...(groups.get(category) ?? []), item]);
   }
 
+  const partySizeItems = groups.get("Party Size");
+  const addonEntry = [...groups.entries()].find(([category]) => /4[\s-–]*course.*add[\s-]?on/i.test(category));
+  const fourCourseItem = partySizeItems?.find((item) =>
+    /4[\s-–]*course.*family style/i.test(googleOptionValue(item)),
+  );
+  const showAddonConditionally = Boolean(partySizeItems && addonEntry && fourCourseItem);
+
   const requests: Record<string, unknown>[] = [
     { updateFormInfo: { info: { description: `Menu selections for Tripleseat event ${input.eventId}.` }, updateMask: "description" } },
     { updateSettings: { settings: { emailCollectionType: "DO_NOT_COLLECT" }, updateMask: "emailCollectionType" } },
-    createTextQuestion("Guest name", false, true, 0),
-    createTextQuestion("Guest email", false, true, 1),
   ];
 
-  for (const [category, items] of groups) {
+  let itemIndex = 0;
+  const addItem = (item: Record<string, unknown>, index = itemIndex) => {
+    requests.push({ createItem: { item, location: { index } } });
+    itemIndex += 1;
+  };
+  const addTextQuestion = (title: string, paragraph: boolean, required: boolean) => {
+    requests.push(createTextQuestion(title, paragraph, required, itemIndex));
+    itemIndex += 1;
+  };
+  const createChoiceItem = (
+    category: string,
+    items: MenuItem[],
+    routeSectionIds?: { addon: string; menu: string },
+  ) => {
     const singleChoice = category === "Party Size" || /\(Choose\s+1\)/i.test(category);
-    requests.push({
-      createItem: {
-        item: {
-          title: `Choose ${category} items`,
-          questionItem: {
-            question: {
-              required: category === "Party Size",
-              choiceQuestion: {
-                type: singleChoice ? "RADIO" : "CHECKBOX",
-                shuffle: false,
-                options: items.map((item) => ({ value: googleOptionValue(item) })),
-              },
-            },
+    const options = items.map((item) => {
+      const value = googleOptionValue(item);
+      if (!routeSectionIds) return { value };
+      return {
+        value,
+        goToSectionId: /4[\s-–]*course.*family style/i.test(value)
+          ? routeSectionIds.addon
+          : routeSectionIds.menu,
+      };
+    });
+    return {
+      title: `Choose ${category} items`,
+      questionItem: {
+        question: {
+          required: category === "Party Size",
+          choiceQuestion: {
+            type: singleChoice ? "RADIO" : "CHECKBOX",
+            shuffle: false,
+            options,
           },
         },
-        location: { index: requests.length - 2 },
       },
+    };
+  };
+  const addChoiceQuestion = (category: string, items: MenuItem[]) => {
+    addItem(createChoiceItem(category, items));
+  };
+
+  addTextQuestion("Guest name", false, true);
+  addTextQuestion("Guest email", false, true);
+
+  if (showAddonConditionally && partySizeItems && addonEntry) {
+    addItem({
+      title: "4-Course Add-on",
+      pageBreakItem: {},
     });
+    addChoiceQuestion(addonEntry[0], addonEntry[1]);
+    addItem({
+      title: "Menu selections",
+      pageBreakItem: {},
+    });
+    for (const [category, items] of groups) {
+      if (category !== "Party Size" && category !== addonEntry[0]) {
+        addChoiceQuestion(category, items);
+      }
+    }
+  } else {
+    for (const [category, items] of groups) {
+      addChoiceQuestion(category, items);
+    }
   }
 
-  requests.push(createTextQuestion(NOTES_QUESTION, true, false, requests.length - 2));
-  await requestGoogle(
+  addTextQuestion(NOTES_QUESTION, true, false);
+  const configured = await requestGoogle(
     `https://forms.googleapis.com/v1/forms/${encodeURIComponent(created.formId)}:batchUpdate`,
     {
       method: "POST",
       headers,
-      body: JSON.stringify({ requests }),
+      body: JSON.stringify({
+        requests,
+        ...(showAddonConditionally ? { includeFormInResponse: true } : {}),
+      }),
     },
     "Google Form configuration",
   );
+  if (showAddonConditionally && partySizeItems) {
+    const formItems = isRecord(configured.form) && Array.isArray(configured.form.items)
+      ? configured.form.items.filter(isRecord)
+      : [];
+    const getSectionId = (title: string) => {
+      const section = formItems.find((item) => item.title === title && isRecord(item.pageBreakItem));
+      return isRecord(section) && typeof section.itemId === "string" ? section.itemId : null;
+    };
+    const addonSectionId = getSectionId("4-Course Add-on");
+    const menuSectionId = getSectionId("Menu selections");
+    if (!addonSectionId || !menuSectionId) {
+      throw new GoogleFormsError("Google Forms API did not return the generated section IDs");
+    }
+
+    await requestGoogle(
+      `https://forms.googleapis.com/v1/forms/${encodeURIComponent(created.formId)}:batchUpdate`,
+      {
+        method: "POST",
+        headers,
+        body: JSON.stringify({
+          requests: [
+            {
+              createItem: {
+                item: createChoiceItem("Party Size", partySizeItems, {
+                  addon: addonSectionId,
+                  menu: menuSectionId,
+                }),
+                location: { index: 2 },
+              },
+            },
+          ],
+        }),
+      },
+      "Google Form section routing",
+    );
+  }
   await requestGoogle(
     `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(created.formId)}/permissions`,
     {

@@ -75,7 +75,7 @@ flowchart TD
 | Feature (what it does) | Benefit for the partner | MVP or Later? |
 |---|---|---|
 | Team page: build a form for an event from a menu PDF or Excel workbook (parsed, then reviewed/edited), or a saved template | Reuses the menus they already have; no retyping item lists | MVP |
-| Guest link: a public Google Form with menu checkboxes, one form per event | Hosts can respond without visiting the deployed app | MVP |
+| Guest link: a public Google Form with menu checkboxes, one form per event; 4-Course Family Style routes through its add-on section | Hosts can respond without visiting the deployed app | MVP |
 | Review responses in Google Forms | The events team can see each guest's selections in the form owner's Google account | MVP |
 | Automatically write picks to Tripleseat, email the team, and log in SQLite | Removes manual follow-up | Later |
 | Auto-create the form when an event is booked (Tripleseat webhook) | Zero manual steps | Later |
@@ -85,6 +85,7 @@ flowchart TD
 - Team form builder (PDF/Excel upload with review screen, or saved template); no app-level login, so keep the staff deployment protected
 - Public Google Form with checkboxes, generated for each event
 - Responses reviewed in the app (event View page); staff click **Send to Tripleseat** per response. No automatic email for these forms
+- When a menu includes the 4-Course Family Style package and its add-on category, only that package choice shows the add-on question
 
 **Later:**
 - Automatically process Google Form responses, auto-trigger on booking, quantities/limits
