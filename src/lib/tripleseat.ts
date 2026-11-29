@@ -223,7 +223,7 @@ export async function applySelectionsToEvent(
     return applyToMenuSelections(eventId, items, notes);
   }
 
-  const field = process.env.TRIPLESEAT_MENU_FIELD || "menu_notes";
+  const field = process.env.TRIPLESEAT_MENU_FIELD || "description";
   const block = formatMenuBlock(items, notes);
 
   if (process.env.TRIPLESEAT_DRY_RUN === "1") {
