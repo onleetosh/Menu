@@ -14,6 +14,16 @@ export const NOTES_QUESTION = "Notes for the event team (optional)";
 /** Checkbox questions are titled "Choose <category> items"; returns the category, or null for other questions. */
 export const choiceCategory = (title: string) => title.match(/^Choose (.+) items$/)?.[1] ?? null;
 
+function courseCount(name: string): 3 | 4 | null {
+  const match = name.match(/\b([34])[\s-–]*course\b/i);
+  if (!match) return null;
+  return match[1] === "3" ? 3 : 4;
+}
+
+function isFourCourseFamilyStyle(name: string): boolean {
+  return /4[\s-–]*course.*family style/i.test(name);
+}
+
 export class GoogleFormsError extends Error {
   readonly status: number;
 
@@ -144,9 +154,21 @@ export async function createGoogleMenuForm(input: {
   const partySizeItems = groups.get("Party Size");
   const addonEntry = [...groups.entries()].find(([category]) => /4[\s-–]*course.*add[\s-]?on/i.test(category));
   const fourCourseItem = partySizeItems?.find((item) =>
-    /4[\s-–]*course.*family style/i.test(googleOptionValue(item)),
+    isFourCourseFamilyStyle(googleOptionValue(item)),
   );
   const showAddonConditionally = Boolean(partySizeItems && addonEntry && fourCourseItem);
+  const dessertEntries = [...groups.entries()].filter(([category]) => /\bdesserts?\b/i.test(category));
+  const dessertCategories = new Set(dessertEntries.map(([category]) => category));
+  const showDessertConditionally = Boolean(
+    partySizeItems?.some((item) => courseCount(item.name) !== null) && dessertEntries.length > 0,
+  );
+  const excludedCategories = new Set(["Party Size"]);
+  if (showAddonConditionally && addonEntry) excludedCategories.add(addonEntry[0]);
+  const menuEntries = [...groups.entries()].filter(([category]) => !excludedCategories.has(category));
+  const otherMenuEntries = menuEntries.filter(([category]) => !dessertCategories.has(category));
+  const addonSectionTitle = "4-Course Add-on";
+  const dessertMenuSectionTitle = "3- and 4-Course Menu Selections";
+  const menuSectionTitle = showDessertConditionally ? "Other Menu Selections" : "Menu selections";
 
   const requests: Record<string, unknown>[] = [
     { updateFormInfo: { info: { description: `Menu selections for Tripleseat event ${input.eventId}.` }, updateMask: "description" } },
@@ -165,17 +187,21 @@ export async function createGoogleMenuForm(input: {
   const createChoiceItem = (
     category: string,
     items: MenuItem[],
-    routeSectionIds?: { addon: string; menu: string },
+    routeSectionIds?: { addon?: string; menu: string; dessertMenu?: string },
   ) => {
     const singleChoice = category === "Party Size" || /\(Choose\s+1\)/i.test(category);
     const options = items.map((item) => {
       const value = googleOptionValue(item);
       if (!routeSectionIds) return { value };
+      if (routeSectionIds.addon && isFourCourseFamilyStyle(value)) {
+        return { value, goToSectionId: routeSectionIds.addon };
+      }
+      const target = routeSectionIds.dessertMenu && courseCount(item.name)
+        ? routeSectionIds.dessertMenu
+        : routeSectionIds.menu;
       return {
         value,
-        goToSectionId: /4[\s-–]*course.*family style/i.test(value)
-          ? routeSectionIds.addon
-          : routeSectionIds.menu,
+        goToSectionId: target,
       };
     });
     return {
@@ -199,28 +225,55 @@ export async function createGoogleMenuForm(input: {
   addTextQuestion("Guest name", false, true);
   addTextQuestion("Guest email", false, true);
 
-  if (showAddonConditionally && partySizeItems && addonEntry) {
+  if (showAddonConditionally && addonEntry) {
     addItem({
-      title: "4-Course Add-on",
+      title: addonSectionTitle,
       pageBreakItem: {},
     });
     addChoiceQuestion(addonEntry[0], addonEntry[1]);
+  }
+
+  if (showDessertConditionally) {
     addItem({
-      title: "Menu selections",
+      title: dessertMenuSectionTitle,
       pageBreakItem: {},
     });
-    for (const [category, items] of groups) {
-      if (category !== "Party Size" && category !== addonEntry[0]) {
-        addChoiceQuestion(category, items);
-      }
-    }
+    for (const [category, items] of menuEntries) addChoiceQuestion(category, items);
+    addTextQuestion(NOTES_QUESTION, true, false);
+    addItem({
+      title: "Submit menu selections",
+      questionItem: {
+        question: {
+          required: true,
+          choiceQuestion: {
+            type: "RADIO",
+            shuffle: false,
+            options: [{ value: "Submit my menu selections", goToAction: "SUBMIT_FORM" }],
+          },
+        },
+      },
+    });
+    addItem({
+      title: menuSectionTitle,
+      pageBreakItem: {},
+    });
+    for (const [category, items] of otherMenuEntries) addChoiceQuestion(category, items);
+    addTextQuestion(NOTES_QUESTION, true, false);
+  } else if (showAddonConditionally) {
+    addItem({
+      title: menuSectionTitle,
+      pageBreakItem: {},
+    });
+    for (const [category, items] of menuEntries) addChoiceQuestion(category, items);
+    addTextQuestion(NOTES_QUESTION, true, false);
   } else {
     for (const [category, items] of groups) {
       addChoiceQuestion(category, items);
     }
+    addTextQuestion(NOTES_QUESTION, true, false);
   }
 
-  addTextQuestion(NOTES_QUESTION, true, false);
+  const usesSectionRouting = showAddonConditionally || showDessertConditionally;
   const configured = await requestGoogle(
     `https://forms.googleapis.com/v1/forms/${encodeURIComponent(created.formId)}:batchUpdate`,
     {
@@ -228,12 +281,12 @@ export async function createGoogleMenuForm(input: {
       headers,
       body: JSON.stringify({
         requests,
-        ...(showAddonConditionally ? { includeFormInResponse: true } : {}),
+        ...(usesSectionRouting ? { includeFormInResponse: true } : {}),
       }),
     },
     "Google Form configuration",
   );
-  if (showAddonConditionally && partySizeItems) {
+  if (usesSectionRouting && partySizeItems) {
     const formItems = isRecord(configured.form) && Array.isArray(configured.form.items)
       ? configured.form.items.filter(isRecord)
       : [];
@@ -241,9 +294,14 @@ export async function createGoogleMenuForm(input: {
       const section = formItems.find((item) => item.title === title && isRecord(item.pageBreakItem));
       return isRecord(section) && typeof section.itemId === "string" ? section.itemId : null;
     };
-    const addonSectionId = getSectionId("4-Course Add-on");
-    const menuSectionId = getSectionId("Menu selections");
-    if (!addonSectionId || !menuSectionId) {
+    const addonSectionId = showAddonConditionally ? getSectionId(addonSectionTitle) : undefined;
+    const dessertMenuSectionId = showDessertConditionally ? getSectionId(dessertMenuSectionTitle) : undefined;
+    const menuSectionId = getSectionId(menuSectionTitle);
+    if (
+      !menuSectionId ||
+      (showAddonConditionally && !addonSectionId) ||
+      (showDessertConditionally && !dessertMenuSectionId)
+    ) {
       throw new GoogleFormsError("Google Forms API did not return the generated section IDs");
     }
 
@@ -257,8 +315,9 @@ export async function createGoogleMenuForm(input: {
             {
               createItem: {
                 item: createChoiceItem("Party Size", partySizeItems, {
-                  addon: addonSectionId,
+                  ...(addonSectionId ? { addon: addonSectionId } : {}),
                   menu: menuSectionId,
+                  ...(dessertMenuSectionId ? { dessertMenu: dessertMenuSectionId } : {}),
                 }),
                 location: { index: 2 },
               },

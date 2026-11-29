@@ -1,0 +1,155 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { createGoogleMenuForm } from "../src/lib/google-forms.ts";
+
+const credentials = ["GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET", "GOOGLE_REFRESH_TOKEN"];
+
+function installGoogleApiMock(t) {
+  const previousFetch = globalThis.fetch;
+  const previousEnv = Object.fromEntries(credentials.map((key) => [key, process.env[key]]));
+  const formItems = [];
+  const batchRequests = [];
+  let nextItemId = 100;
+
+  for (const key of credentials) process.env[key] = `test-${key.toLowerCase()}`;
+
+  const json = (body) => new Response(JSON.stringify(body), { status: 200 });
+  globalThis.fetch = async (url, init = {}) => {
+    if (url === "https://oauth2.googleapis.com/token") return json({ access_token: "test-access-token" });
+    if (url === "https://forms.googleapis.com/v1/forms?unpublished=false") {
+      return json({ formId: "test-form-id", responderUri: "https://forms.google.test/respond" });
+    }
+    if (url.includes(":batchUpdate")) {
+      const request = JSON.parse(init.body);
+      batchRequests.push(request);
+      for (const itemRequest of request.requests) {
+        if (!itemRequest.createItem) continue;
+        const item = { ...itemRequest.createItem.item, itemId: String(nextItemId++) };
+        formItems.splice(itemRequest.createItem.location.index, 0, item);
+      }
+      return json(request.includeFormInResponse ? { form: { items: formItems } } : {});
+    }
+    if (url.includes("/permissions")) return json({});
+    throw new Error(`Unexpected Google API request: ${url}`);
+  };
+
+  t.after(() => {
+    globalThis.fetch = previousFetch;
+    for (const [key, value] of Object.entries(previousEnv)) {
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
+  });
+
+  return { batchRequests, formItems };
+}
+
+test("creates separate sections and routes only the 4-Course package through its add-on", async (t) => {
+  const mock = installGoogleApiMock(t);
+  const result = await createGoogleMenuForm({
+    eventId: "123",
+    title: "Test dinner",
+    items: [
+      { id: "two-course", name: "2-Course Family Style", category: "Party Size" },
+      { id: "four-course", name: "4-Course Family Style", category: "Party Size" },
+      {
+        id: "add-on",
+        name: "Raw Bar Selection",
+        category: "4-Course Family Style Add-on (Choose 1)",
+      },
+      { id: "starter", name: "Hamachi Crudo", category: "Starters (Choose 3)" },
+    ],
+  });
+
+  assert.equal(result.formId, "test-form-id");
+  assert.equal(result.responderUrl, "https://forms.google.test/respond");
+  assert.equal(mock.batchRequests.length, 2);
+
+  const [configuration, routing] = mock.batchRequests;
+  assert.equal(configuration.includeFormInResponse, true);
+  const initialItems = configuration.requests
+    .filter((request) => request.createItem)
+    .map((request) => request.createItem.item);
+  assert.equal(initialItems.some((item) => item.title === "Choose Party Size items"), false);
+  assert.equal(initialItems.some((item) => item.title === "4-Course Add-on" && item.pageBreakItem), true);
+
+  const addonSectionId = mock.formItems.find((item) => item.title === "4-Course Add-on").itemId;
+  const menuSectionId = mock.formItems.find((item) => item.title === "Menu selections").itemId;
+  const routedPartySize = routing.requests[0].createItem;
+  const options = routedPartySize.item.questionItem.question.choiceQuestion.options;
+  assert.equal(routedPartySize.location.index, 2);
+  assert.equal(routedPartySize.item.questionItem.question.choiceQuestion.type, "RADIO");
+  assert.equal(options.find((option) => option.value.startsWith("4-Course")).goToSectionId, addonSectionId);
+  assert.equal(options.find((option) => option.value.startsWith("2-Course")).goToSectionId, menuSectionId);
+  assert.equal(result.editUrl, "https://docs.google.com/forms/d/test-form-id/edit");
+});
+
+test("shows dessert choices only in the 3- and 4-course menu path", async (t) => {
+  const mock = installGoogleApiMock(t);
+  await createGoogleMenuForm({
+    eventId: "789",
+    title: "Course-specific dinner",
+    items: [
+      { id: "two-course", name: "2-Course Family Style", category: "Party Size" },
+      { id: "three-course", name: "3-Course Family Style", category: "Party Size" },
+      { id: "four-course", name: "4-Course Family Style", category: "Party Size" },
+      {
+        id: "add-on",
+        name: "Raw Bar Selection",
+        category: "4-Course Family Style Add-on (Choose 1)",
+      },
+      { id: "starter", name: "Hamachi Crudo", category: "Starters (Choose 3)" },
+      { id: "dessert", name: "Chocolate Cake", category: "Desserts (Choose 1)" },
+    ],
+  });
+
+  const [configuration, routing] = mock.batchRequests;
+  assert.equal(mock.batchRequests.length, 2);
+  assert.equal(configuration.includeFormInResponse, true);
+
+  const sectionId = (title) => mock.formItems.find((item) => item.title === title).itemId;
+  const addonSectionId = sectionId("4-Course Add-on");
+  const dessertMenuSectionId = sectionId("3- and 4-Course Menu Selections");
+  const otherMenuSectionId = sectionId("Other Menu Selections");
+  const partySize = routing.requests[0].createItem.item;
+  const options = partySize.questionItem.question.choiceQuestion.options;
+  assert.equal(options.find((option) => option.value.startsWith("2-Course")).goToSectionId, otherMenuSectionId);
+  assert.equal(options.find((option) => option.value.startsWith("3-Course")).goToSectionId, dessertMenuSectionId);
+  assert.equal(options.find((option) => option.value.startsWith("4-Course")).goToSectionId, addonSectionId);
+
+  const dessertMenuIndex = mock.formItems.findIndex((item) => item.title === "3- and 4-Course Menu Selections");
+  const otherMenuIndex = mock.formItems.findIndex((item) => item.title === "Other Menu Selections");
+  const dessertMenuItems = mock.formItems.slice(dessertMenuIndex + 1, otherMenuIndex);
+  const otherMenuItems = mock.formItems.slice(otherMenuIndex + 1);
+  assert.equal(dessertMenuItems.some((item) => item.title === "Choose Desserts (Choose 1) items"), true);
+  assert.equal(otherMenuItems.some((item) => item.title === "Choose Desserts (Choose 1) items"), false);
+  assert.equal(dessertMenuItems.some((item) => item.title === "Notes for the event team (optional)"), true);
+  assert.equal(otherMenuItems.some((item) => item.title === "Notes for the event team (optional)"), true);
+
+  const submit = dessertMenuItems.find((item) => item.title === "Submit menu selections");
+  assert.equal(
+    submit.questionItem.question.choiceQuestion.options[0].goToAction,
+    "SUBMIT_FORM",
+  );
+});
+
+test("does not add conditional sections when no matching add-on category exists", async (t) => {
+  const mock = installGoogleApiMock(t);
+  await createGoogleMenuForm({
+    eventId: "456",
+    title: "Simple dinner",
+    items: [
+      { id: "package", name: "2-Course Family Style", category: "Party Size" },
+      { id: "starter", name: "Hamachi Crudo", category: "Starters (Choose 3)" },
+    ],
+  });
+
+  assert.equal(mock.batchRequests.length, 1);
+  const items = mock.batchRequests[0].requests
+    .filter((request) => request.createItem)
+    .map((request) => request.createItem.item);
+  const partySize = items.find((item) => item.title === "Choose Party Size items");
+  const options = partySize.questionItem.question.choiceQuestion.options;
+  assert.equal(options.every((option) => !("goToSectionId" in option)), true);
+  assert.equal(items.some((item) => item.pageBreakItem), false);
+});
