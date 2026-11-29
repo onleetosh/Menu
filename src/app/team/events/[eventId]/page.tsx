@@ -130,7 +130,7 @@ export default async function EventSubmissionsPage({ params }: { params: Promise
   if (googleFormId) {
     return (
       <div className="space-y-6">
-        <Link href="/team" className="text-sm underline">
+        <Link href="/team/forms" className="text-sm underline">
           ← Back to forms
         </Link>
         <header>
@@ -147,7 +147,7 @@ export default async function EventSubmissionsPage({ params }: { params: Promise
 
   return (
     <div className="space-y-6">
-      <Link href="/team" className="text-sm underline">
+      <Link href="/team/forms" className="text-sm underline">
         ← Back to forms
       </Link>
       <header>

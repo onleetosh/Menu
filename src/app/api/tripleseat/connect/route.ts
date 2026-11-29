@@ -13,7 +13,7 @@ export async function GET(req: Request) {
   try {
     url = tripleseatAuthorizeUrl(`${base}/api/tripleseat/callback`, state);
   } catch (err) {
-    return NextResponse.redirect(`${base}/team?tripleseat_error=${encodeURIComponent((err as Error).message)}`);
+    return NextResponse.redirect(`${base}/team/forms?tripleseat_error=${encodeURIComponent((err as Error).message)}`);
   }
   const res = NextResponse.redirect(url);
   res.cookies.set("tripleseat_oauth_state", state, {

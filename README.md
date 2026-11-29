@@ -74,7 +74,8 @@ flowchart TD
 
 | Feature (what it does) | Benefit for the partner | MVP or Later? |
 |---|---|---|
-| Team page: build a form for an event from a menu PDF or Excel workbook (parsed, then reviewed/edited), or a saved template | Reuses the menus they already have; no retyping item lists | MVP |
+| Home page shortcuts to separate form creation and review screens | Direct entry to the team's main workflows | MVP |
+| Create page: build a form for an event from a menu PDF or Excel workbook (parsed, then reviewed/edited), or a saved template | Reuses the menus they already have; no retyping item lists | MVP |
 | Guest link: a public Google Form with menu checkboxes, one form per event; 4-Course Family Style routes through its add-on section | Hosts can respond without visiting the deployed app | MVP |
 | Review responses in Google Forms | The events team can see each guest's selections in the form owner's Google account | MVP |
 | Automatically write picks to Tripleseat, email the team, and log in SQLite | Removes manual follow-up | Later |
@@ -155,7 +156,7 @@ Forms created before the Google Forms integration still use the in-app guest for
 npm install
 # Create .env.local with the Google OAuth values and any optional integration settings.
 npm run db:seed              # optional: two sample menu templates
-npm run dev                  # http://localhost:3000/team
+npm run dev                  # http://localhost:3000
 ```
 
 `samples/sample-menu.pdf` is a test menu for the PDF upload path.
@@ -184,7 +185,8 @@ Generated forms are published and shared with anyone as responders; Google Works
 ### Project layout
 | Path | What |
 |---|---|
-| `src/app/team` | Team page |
+| `src/app/team/create` | Form builder |
+| `src/app/team/forms` | Form review and response counts |
 | `src/app/f/[slug]` | Legacy in-app guest forms |
 | `src/app/api/team/*` | Team APIs: parse PDF, templates, Google Forms creation |
 | `src/app/api/forms/[slug]/submit` | Legacy guest submission → Tripleseat + email + log |

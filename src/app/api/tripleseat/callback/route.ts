@@ -9,7 +9,7 @@ export async function GET(req: NextRequest) {
   const base = appBaseUrl(req);
   const params = req.nextUrl.searchParams;
   const fail = (message: string) => {
-    const res = NextResponse.redirect(`${base}/team?tripleseat_error=${encodeURIComponent(message)}`);
+    const res = NextResponse.redirect(`${base}/team/forms?tripleseat_error=${encodeURIComponent(message)}`);
     res.cookies.delete({ name: "tripleseat_oauth_state", path: "/api/tripleseat" });
     return res;
   };
@@ -29,7 +29,7 @@ export async function GET(req: NextRequest) {
     console.error("[tripleseat]", e.message, e.body);
     return fail(e.message);
   }
-  const res = NextResponse.redirect(`${base}/team?tripleseat=connected`);
+  const res = NextResponse.redirect(`${base}/team/forms?tripleseat=connected`);
   res.cookies.delete({ name: "tripleseat_oauth_state", path: "/api/tripleseat" });
   return res;
 }
