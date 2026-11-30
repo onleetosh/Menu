@@ -114,7 +114,7 @@ export default function FormBuilder({ templates }: { templates: MenuTemplate[] }
 
   return (
     <section className="card space-y-5">
-      <h2 className="text-lg font-semibold">Create a guest menu form</h2>
+      <h2 className="text-lg font-semibold">Create a client form</h2>
 
       {step === "source" && (
         <form onSubmit={loadItems} className="space-y-4">
@@ -124,13 +124,13 @@ export default function FormBuilder({ templates }: { templates: MenuTemplate[] }
               <input id="eventId" className="input" value={eventId} onChange={(e) => setEventId(e.target.value)} placeholder="e.g. 123456" />
             </div>
             <div>
-              <label className="label" htmlFor="title">Form title (shown to guests)</label>
+              <label className="label" htmlFor="title">Form title (shown to clients)</label>
               <input id="title" className="input" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Rehearsal Dinner Menu" />
             </div>
           </div>
 
           <fieldset className="space-y-2">
-            <legend className="label">Menu source</legend>
+            <legend className="label">Menu template</legend>
             <label className="flex items-center gap-2 text-sm">
               <input type="radio" name="source" checked={source === "excel"} onChange={() => { setSource("excel"); setFile(null); }} />
               Upload an Excel workbook (.xlsx or .xls)
@@ -170,7 +170,7 @@ export default function FormBuilder({ templates }: { templates: MenuTemplate[] }
               </label>
               {source === "excel" && (
                 <p className="text-xs text-stone-500">
-                  Imports all rows under Category and Menu Item headers, including package prices and selection rules.
+                  <b>Note: </b>Imports all rows under Category, Menu Item headers, including package prices and items offered.
                 </p>
               )}
             </div>
@@ -186,7 +186,7 @@ export default function FormBuilder({ templates }: { templates: MenuTemplate[] }
       {step === "review" && (
         <div className="space-y-4">
           <p className="text-sm text-stone-600">
-            Review the items for event <strong>{eventId}</strong>. Fix names, add missing items, or remove anything guests should not choose.
+            Review items for event <strong>{eventId}</strong>. Fix names, add missing items, or remove anything a client should not choose.
           </p>
           {notice && <p className="text-sm text-emerald-700">{notice}</p>}
           <ItemEditor items={items} onChange={setItems} />
@@ -209,13 +209,13 @@ export default function FormBuilder({ templates }: { templates: MenuTemplate[] }
       {step === "done" && (
         <div className="space-y-3">
           <p className="text-sm text-emerald-700">Google Form created for event {eventId}. Send this public link to the guest:</p>
-          <div className="flex gap-2">
-            <input readOnly className="input font-mono" value={link} aria-label="Guest link" onFocus={(e) => e.target.select()} />
+          <div className="flex min-w-0 gap-2">
+            <input readOnly className="input min-w-0 flex-1 font-mono" value={link} aria-label="Guest link" onFocus={(e) => e.target.select()} />
             <button type="button" className="btn-secondary" onClick={() => navigator.clipboard.writeText(link)}>Copy</button>
           </div>
           {editLink && (
             <a className="block text-sm underline" href={editLink} target="_blank" rel="noopener noreferrer">
-              Review responses in Google Forms
+              Responses in Google Forms
             </a>
           )}
           <button type="button" className="btn-secondary" onClick={reset}>Create another</button>

@@ -83,8 +83,8 @@ export default async function ReviewFormsPage({
                 <th className="py-2">Event</th>
                 <th>Title</th>
                 <th>Items</th>
-                <th>Responses</th>
-                <th>Guest link</th>
+                <th>Response</th>
+                <th>Client link</th>
               </tr>
             </thead>
             <tbody>
@@ -134,8 +134,9 @@ export default async function ReviewFormsPage({
                         href={guestUrl}
                         target="_blank"
                         rel="noopener noreferrer"
+                        aria-label={`Link to client form for event ${form.eventId}`}
                       >
-                        {guestUrl}
+                        Client form · {form.eventId}
                       </a>
                     </td>
                   </tr>

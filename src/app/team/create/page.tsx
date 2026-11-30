@@ -12,7 +12,7 @@ export default async function CreateFormPage() {
           <Link href="/" className="text-sm underline">
             ← Home
           </Link>
-          <h1 className="mt-2 text-2xl font-semibold">Create a form</h1>
+          <h1 className="mt-2 text-2xl font-semibold">Menu form</h1>
         </div>
         <Link href="/team/forms" className="btn-secondary">
           Review forms
