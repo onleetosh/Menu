@@ -76,7 +76,7 @@ flowchart TD
 |---|---|---|
 | Home page shortcuts to separate form creation and review screens | Direct entry to the team's main workflows | MVP |
 | Create page: build a form for an event from a menu PDF or Excel workbook (parsed, then reviewed/edited), or a saved template | Reuses the menus they already have; no retyping item lists | MVP |
-| Guest link: a public Google Form with menu checkboxes, one form per event; each package only shows the courses it includes | Hosts can respond without visiting the deployed app | MVP |
+| Guest link: a public Google Form with menu checkboxes, one form per event; guests choose a package first and then see its included courses | Hosts can respond without visiting the deployed app | MVP |
 | Review responses in Google Forms | The events team can see each guest's selections in the form owner's Google account | MVP |
 | Automatically write picks to Tripleseat, email the team, and log in SQLite | Removes manual follow-up | Later |
 | Auto-create the form when an event is booked (Tripleseat webhook) | Zero manual steps | Later |
@@ -87,6 +87,7 @@ flowchart TD
 - Public Google Form with checkboxes, generated for each event
 - Responses reviewed in the app (event View page); staff click **Send to Tripleseat** per response. No automatic email for these forms
 - Each Party Size package only shows the courses it includes, read from its description ("Select 3 Desserts", "Includes everything from the 3-Course menu") and add-on categories named after it. E.g. 2-Course skips Desserts and 3-Course skips the 4-Course add-on. If packages don't nest this way, every course is shown
+- When a package menu is present, the first page contains only the package choice; guests click **Next** to see the applicable menu options, then provide their name, email, and notes
 
 **Later:**
 - Automatically process Google Form responses, auto-trigger on booking, quantities/limits
