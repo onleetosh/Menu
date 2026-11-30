@@ -3,6 +3,7 @@ import { headers } from "next/headers";
 import { listForms, listSubmissions } from "@/lib/db";
 import { countGoogleFormResponses } from "@/lib/google-forms";
 import { tripleseatConnected } from "@/lib/tripleseat";
+import LogoutButton from "@/components/LogoutButton";
 
 export const dynamic = "force-dynamic";
 
@@ -41,9 +42,12 @@ export default async function ReviewFormsPage({
             </Link>
             <h1 className="mt-2 text-2xl font-semibold">Review forms</h1>
           </div>
-          <Link href="/team/create" className="btn-secondary">
-            Create form
-          </Link>
+          <div className="flex gap-2">
+            <Link href="/team/create" className="btn-secondary">
+              Create form
+            </Link>
+            <LogoutButton />
+          </div>
         </div>
         <div className="flex flex-wrap items-center gap-3 text-sm">
           {connected ? (
