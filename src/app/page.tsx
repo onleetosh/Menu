@@ -1,11 +1,15 @@
 import Link from "next/link";
+import LogoutButton from "@/components/LogoutButton";
 
 export default function Home() {
   return (
     <div className="space-y-6">
-      <header className="space-y-2">
-        <h1 className="text-2xl font-semibold">Tripleseat Agent</h1>
-        <p className="text-stone-600">Create client menu forms and review submissions from one place.</p>
+      <header className="flex flex-wrap items-start justify-between gap-3">
+        <div className="space-y-2">
+          <h1 className="text-2xl font-semibold">Tripleseat Agent</h1>
+          <p className="text-stone-600">Create client menu forms and review submissions from one place.</p>
+        </div>
+        <LogoutButton />
       </header>
 
       <nav className="grid gap-4 sm:grid-cols-2" aria-label="Menu tools">

@@ -25,7 +25,7 @@ function LoginForm() {
       return;
     }
     const next = params.get("next") ?? "";
-    router.replace(/^\/(?![/\\])/.test(next) ? next : "/team");
+    router.replace(/^\/(?![/\\])/.test(next) ? next : "/");
     router.refresh();
   }
 
