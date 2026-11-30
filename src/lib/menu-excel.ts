@@ -168,6 +168,7 @@ function makeItem(
   category: string,
   description: string | undefined,
   usedIds: Set<string>,
+  tripleseatItemId?: string,
 ): MenuItem {
   const baseId = slugify(`${category}-${name}`) || `item-${usedIds.size + 1}`;
   let id = baseId;
@@ -179,6 +180,7 @@ function makeItem(
     name,
     category,
     ...(description ? { description } : {}),
+    ...(tripleseatItemId ? { tripleseatItemId } : {}),
   };
 }
 
@@ -219,11 +221,19 @@ function makeFormItems(rows: WorkbookRow[]): MenuItem[] {
         details.push(count ? `${count[0]} ${row.name}` : `${row.name} ${row.description}`);
       }
     }
-    items.push(makeItem(packageName, "Party Size", details.join("; ") || undefined, usedIds));
+    items.push(
+      makeItem(
+        packageName,
+        "Party Size",
+        details.join("; ") || undefined,
+        usedIds,
+        packageItems.find((row) => row.tripleseatItemId)?.tripleseatItemId,
+      ),
+    );
   }
 
   for (const row of addOnRows) {
-    items.push(makeItem(row.name, ADD_ON_QUESTION, undefined, usedIds));
+    items.push(makeItem(row.name, ADD_ON_QUESTION, undefined, usedIds, row.tripleseatItemId));
   }
 
   const choiceCounts = new Map<string, number>();
@@ -243,7 +253,7 @@ function makeFormItems(rows: WorkbookRow[]): MenuItem[] {
     const count = choiceCounts.get(category);
     const questionCategory = count ? `${category} (Choose ${count})` : category;
     const description = appendPrice(row.description, row.additionalPrice);
-    items.push(makeItem(row.name, questionCategory, description || undefined, usedIds));
+    items.push(makeItem(row.name, questionCategory, description || undefined, usedIds, row.tripleseatItemId));
   }
 
   if (items.length === 0) {
