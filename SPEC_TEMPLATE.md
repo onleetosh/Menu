@@ -1,6 +1,4 @@
-
-
-# [Product Name]
+# Menu Management
 
 A small internal web tool that helps event teams streamline guest menu selections, collect and review responses, and submit finalized menus to TripleSeat.
 
