@@ -1,11 +1,4 @@
-import { DOMMatrix, ImageData, Path2D } from "@napi-rs/canvas";
 import type { MenuItem } from "./types";
-
-Object.assign(globalThis, {
-  DOMMatrix: globalThis.DOMMatrix ?? DOMMatrix,
-  ImageData: globalThis.ImageData ?? ImageData,
-  Path2D: globalThis.Path2D ?? Path2D,
-});
 
 const PRICE = /\s*(\$\s?\d+(?:[.,]\d{2})?|\d+(?:\.\d{2})?\s?(?:pp|per person)?)\s*$/i;
 const PAGE_MARKER = /^--\s*\d+\s+of\s+\d+\s*--$/i;
@@ -28,7 +21,7 @@ function looksLikeDescription(line: string): boolean {
 }
 
 /**
- * Best-effort conversion of menu PDF text into items. Headings (ALL CAPS, short)
+ * Best-effort conversion of menu text into items. Headings (ALL CAPS, short)
  * become categories; lowercase/comma-heavy lines attach as the previous item's
  * description; prices are stripped. Staff review the result before publishing.
  */
@@ -67,7 +60,6 @@ export function parseMenuText(text: string): MenuItem[] {
   }
   return items;
 }
-
 const COURSE = /^(\d)\s*[-–—]\s*course\b\s*(.*)$/i;
 const CHOOSE = /\(?\s*(?:choose|select|pick)\s+(\d+|one|two|three|four)\s*\)?/i;
 const CHOICE_OF = /\bchoice of\b(?:\s+(\d+|one|two|three|four)\b)?|\bchoose (\d+|one|two|three|four)\b/i;
@@ -224,15 +216,4 @@ function parsePackageMenu(text: string): MenuItem[] {
     }
   }
   return items;
-}
-
-export async function extractPdfText(data: Uint8Array): Promise<string> {
-  const { PDFParse } = await import("pdf-parse");
-  const parser = new PDFParse({ data });
-  try {
-    const result = await parser.getText();
-    return result.text;
-  } finally {
-    await parser.destroy();
-  }
 }

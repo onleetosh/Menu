@@ -6,14 +6,14 @@ import ItemEditor from "./ItemEditor";
 import type { MenuItem, MenuTemplate } from "@/lib/types";
 
 type Step = "source" | "review" | "done";
-type MenuSource = "pdf" | "excel" | "template";
+type MenuSource = "excel" | "template";
 
 export default function FormBuilder({ templates }: { templates: MenuTemplate[] }) {
   const router = useRouter();
   const [step, setStep] = useState<Step>("source");
   const [eventId, setEventId] = useState("");
   const [title, setTitle] = useState("");
-  const [source, setSource] = useState<MenuSource>("pdf");
+  const [source, setSource] = useState<MenuSource>("excel");
   const [templateId, setTemplateId] = useState<number | "">(templates[0]?.id ?? "");
   const [file, setFile] = useState<File | null>(null);
   const [items, setItems] = useState<MenuItem[]>([]);
@@ -48,21 +48,20 @@ export default function FormBuilder({ templates }: { templates: MenuTemplate[] }
       setStep("review");
       return;
     }
-    if (!file) return setError(source === "pdf" ? "Choose a menu PDF." : "Choose an Excel workbook.");
+    if (!file) return setError("Choose an Excel workbook.");
     // Hosting (Vercel) rejects uploads over 4.5 MB before they reach the app; use a 4 MB cap.
     if (file.size > 4 * 1024 * 1024) return setError("File is larger than 4 MB.");
     setBusy(true);
     const fd = new FormData();
     fd.append("file", file);
-    const endpoint = source === "excel" ? "/api/team/parse-excel" : "/api/team/parse-pdf";
-    const res = await fetch(endpoint, { method: "POST", body: fd });
+    const res = await fetch("/api/team/parse-excel", { method: "POST", body: fd });
     const data = await res.json();
     setBusy(false);
-    if (!res.ok) return setError(data.error ?? `Could not read ${source === "excel" ? "Excel workbook" : "PDF"}`);
+    if (!res.ok) return setError(data.error ?? "Could not read Excel workbook");
     if (data.items.length === 0) setNotice("No items found automatically. Add them below.");
     setItems(data.items);
     setLoadedFrom(sourceKey);
-    if (!title) setTitle(file.name.replace(/\.(pdf|xlsx?)$/i, ""));
+    if (!title) setTitle(file.name.replace(/\.xlsx?$/i, ""));
     setStep("review");
   }
 
@@ -133,10 +132,6 @@ export default function FormBuilder({ templates }: { templates: MenuTemplate[] }
           <fieldset className="space-y-2">
             <legend className="label">Menu source</legend>
             <label className="flex items-center gap-2 text-sm">
-              <input type="radio" name="source" checked={source === "pdf"} onChange={() => { setSource("pdf"); setFile(null); }} />
-              Upload a menu PDF
-            </label>
-            <label className="flex items-center gap-2 text-sm">
               <input type="radio" name="source" checked={source === "excel"} onChange={() => { setSource("excel"); setFile(null); }} />
               Upload an Excel workbook (.xlsx or .xls)
             </label>
@@ -156,11 +151,11 @@ export default function FormBuilder({ templates }: { templates: MenuTemplate[] }
             </select>
           ) : (
             <div className="space-y-2">
-              <label className="flex w-fit cursor-pointer items-center gap-2 text-sm" title={source === "pdf" ? "Choose a menu PDF" : "Choose an Excel workbook"}>
+              <label className="flex w-fit cursor-pointer items-center gap-2 text-sm" title="Choose an Excel workbook">
                 <input
                   type="file"
-                  accept={source === "pdf" ? "application/pdf,.pdf" : ".xlsx,.xls"}
-                  aria-label={source === "pdf" ? "Menu PDF" : "Excel workbook"}
+                  accept=".xlsx,.xls"
+                  aria-label="Excel workbook"
                   onChange={(e) => setFile(e.target.files?.[0] ?? null)}
                   className="sr-only"
                 />
@@ -170,7 +165,7 @@ export default function FormBuilder({ templates }: { templates: MenuTemplate[] }
                   </svg>
                 </span>
                 <span className="text-stone-600">
-                  {file ? file.name : source === "pdf" ? "Choose a menu PDF" : "Choose an Excel workbook"}
+                  {file ? file.name : "Choose an Excel workbook"}
                 </span>
               </label>
               {source === "excel" && (
@@ -183,7 +178,7 @@ export default function FormBuilder({ templates }: { templates: MenuTemplate[] }
 
           {error && <p className="text-sm text-red-600">{error}</p>}
           <button className="btn-primary" disabled={busy}>
-            {busy ? `Reading ${source === "excel" ? "Excel workbook" : "PDF"}...` : "Next: review items"}
+            {busy ? "Reading Excel workbook..." : "Next: review items"}
           </button>
         </form>
       )}

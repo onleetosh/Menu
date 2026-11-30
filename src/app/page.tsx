@@ -14,7 +14,7 @@ export default function Home() {
           className="card block space-y-3 transition-colors hover:border-stone-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-stone-500"
         >
           <h2 className="text-lg font-semibold">Create form</h2>
-          <p className="text-sm text-stone-600">Build a guest menu form from a PDF, Excel workbook, or saved template.</p>
+          <p className="text-sm text-stone-600">Build a guest menu form from an Excel workbook or saved template.</p>
           <span className="block text-sm font-medium underline">Get started →</span>
         </Link>
         <Link

@@ -11,9 +11,7 @@
   },
   "dependencies": {
     "@libsql/client": "^0.15.15",
-    "@napi-rs/canvas": "^0.1.80",
     "next": "15.5.29",
-    "pdf-parse": "^2.4.5",
     "react": "19.1.0",
     "react-dom": "19.1.0",
     "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz"
