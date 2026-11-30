@@ -3,7 +3,7 @@ import "./globals.css";
 import { databaseMissing } from "@/lib/db";
 
 export const metadata: Metadata = {
-  title: "Event Menu Selections",
+  title: "Relentless Tool",
   description: "Collect guest menu selections and apply them to Tripleseat event menus.",
 };
 

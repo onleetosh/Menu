@@ -1,4 +1,4 @@
-# Tripleseat Agent
+# Relentless Tool
 
 A web app for event teams to collect and review client menu selections and submit finalized selections to Tripleseat.
 

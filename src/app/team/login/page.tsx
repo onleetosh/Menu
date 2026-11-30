@@ -31,7 +31,7 @@ function LoginForm() {
 
   return (
     <form onSubmit={submit} className="card mx-auto mt-24 max-w-sm space-y-4">
-      <h1 className="text-xl font-semibold">Events team</h1>
+      <h1 className="text-xl font-semibold">Relentless Tool</h1>
       <p className="text-sm text-stone-600">Enter the team PIN to manage guest menu forms.</p>
       <input
         type="password"
