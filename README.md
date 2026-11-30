@@ -183,8 +183,8 @@ The events team needs an easier way to collect client menu choices and add final
 
 **What worked:**
 - Clients can easily access a public Google Form, select their preferred menu items, and submit their responses without needing access to the team app.
-
 - Using a structured menu template produced more consistent results and made the form creation process easier.
+
 **What didn't / was confusing:**
 - In an earlier prototype, PDF uploads needed a clear and consistent format. PDF import has since been removed; the current app accepts Excel workbooks or saved templates.
 
