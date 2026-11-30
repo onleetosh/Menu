@@ -100,21 +100,22 @@ This approach is a good fit because it streamlines the existing menu selection p
 |---|---|---|
 | Menu form builder | Staff upload an Excel workbook or select a saved template, then review and edit the menu items | MVP |
 | Public Google Form | Creates a shareable form for each event; clients submit their menu choices and contact details | MVP |
-| Package-based section routing | Routes compatible nested package menus to the applicable menu sections; choice counts are shown but not enforced | MVP |
 | Response review | Reads Google Forms responses live in the team app | MVP |
-| Manual Tripleseat submission | Staff review and send each response to the corresponding Tripleseat event | MVP |
 | PIN access | A shared team PIN gates team pages and APIs; team members can log out | MVP |
+| Package-based section routing | Routes compatible nested package menus to the applicable menu sections; choice counts are shown but not enforced | Later |
+| Manual Tripleseat submission | Staff review and send each response to the corresponding Tripleseat event | Later |
 | Automatic Tripleseat submission | Sends selections to Tripleseat automatically when a client submits a form | Later |
 
 **Implemented MVP:**
 - Create forms from Excel workbooks or saved templates and review/edit the imported menu items.
 - Create public Google Forms and share their client links.
 - Review responses in the app; response data is read from Google Forms.
-- Manually send an individual response to Tripleseat and view its send status.
 - Protect team pages and APIs with the shared PIN; rate-limit failed login attempts and allow team members to log out.
 
 **Planned / Later:**
+- Manually send an individual response to Tripleseat and view its send status.
 - Automatic Tripleseat submission when a client submits a Google Form.
+- Package-Based Menu Selection Form
 
 **Not doing:**
 - Event booking or reservation management.
@@ -176,7 +177,7 @@ The events team needs an easier way to collect client menu choices and add final
 
 ## 9. Partner Feedback
 
-**Date and format:** Not recorded.
+**Date and format:** Nov 30, 2026 (phone)
 
 - "I like that clients can just open a link, select their menu items, and submit everything without having to go back and forth over email. It makes the process much easier for everyone."
 - "The most important thing for us is being able to get those selections into Tripleseat without having to manually go through everything and rely on Nicole."
