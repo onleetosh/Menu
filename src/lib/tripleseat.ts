@@ -223,14 +223,17 @@ export async function applySelectionsToEvent(
     return applyToMenuSelections(eventId, items, notes);
   }
 
-  const field = process.env.TRIPLESEAT_MENU_FIELD || "menu_notes";
+  const field = process.env.TRIPLESEAT_MENU_FIELD || "description";
   const block = formatMenuBlock(items, notes);
 
+  const event = await getEvent(eventId);
+  if (!(field in event)) {
+    throw new TripleseatError(`Event ${eventId} has no "${field}" field; set TRIPLESEAT_MENU_FIELD`);
+  }
   if (process.env.TRIPLESEAT_DRY_RUN === "1") {
     return { status: "dry_run", detail: `PUT /v1/events/${eventId}.json { event: { ${field}: ... } }\n${block}` };
   }
 
-  const event = await getEvent(eventId);
   const current = typeof event[field] === "string" ? (event[field] as string) : "";
   const value = mergeMenuBlock(current, block);
   await request("PUT", `/v1/events/${eventId}.json`, { event: { [field]: value } });

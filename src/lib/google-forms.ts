@@ -14,16 +14,6 @@ export const NOTES_QUESTION = "Notes for the event team (optional)";
 /** Checkbox questions are titled "Choose <category> items"; returns the category, or null for other questions. */
 export const choiceCategory = (title: string) => title.match(/^Choose (.+) items$/)?.[1] ?? null;
 
-function courseCount(name: string): 3 | 4 | null {
-  const match = name.match(/\b([34])[\s-–]*course\b/i);
-  if (!match) return null;
-  return match[1] === "3" ? 3 : 4;
-}
-
-function isFourCourseFamilyStyle(name: string): boolean {
-  return /4[\s-–]*course.*family style/i.test(name);
-}
-
 export class GoogleFormsError extends Error {
   readonly status: number;
 
@@ -116,6 +106,110 @@ function createTextQuestion(title: string, paragraph: boolean, required: boolean
   };
 }
 
+const categoryBase = (category: string) =>
+  category.replace(/\(choose\s+\d+\)/i, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+const singular = (word: string) => word.replace(/s$/, "");
+const packageCourseNumber = (name: string) => {
+  const match = name.match(/\b(\d+)[\s-–]*course\b/i);
+  return match ? Number(match[1]) : null;
+};
+
+export type PackageSections = {
+  packages: MenuItem[];
+  /** Categories every package includes; shown on the first page with the Party Size question. */
+  common: string[];
+  /** Pages shown only to some packages, in form order; each package continues from its target page to the end. */
+  sections: { title: string; categories: string[] }[];
+  /** Party Size item → index of its first page in `sections` (`sections.length` = the final Notes page). */
+  targets: Map<MenuItem, number>;
+};
+
+/**
+ * Works out which categories each Party Size package includes, from its description ("Select 3 Desserts",
+ * "Includes everything from the 3-Course menu") and add-on categories named after it ("4-Course ... Add-on").
+ * Returns null when every package sees every category, or when the packages don't nest
+ * (Google Forms can only route each package to a starting page, then pages run in order).
+ */
+export function packageSections(groups: Map<string, MenuItem[]>): PackageSections | null {
+  const packages = groups.get("Party Size");
+  if (!packages || packages.length < 2) return null;
+  const categories = [...groups.keys()].filter((c) => c !== "Party Size");
+  const dessertCategories = categories.filter((category) => /\bdesserts?\b/i.test(category));
+  const packageAddOns = new Map(
+    packages.map((pkg) => [
+      pkg,
+      categories.filter((category) => categoryBase(category).startsWith(`${categoryBase(pkg.name)} add`)),
+    ]),
+  );
+  const assignedAddOns = new Set([...packageAddOns.values()].flat());
+
+  const own = new Map<MenuItem, Set<string> | null>();
+  for (const pkg of packages) {
+    const words = [...(pkg.description ?? "").matchAll(/select\s+\d+\s+([a-z][a-z &]*?)\s*(?=[;,.]|$)/gi)].map((m) =>
+      singular(categoryBase(m[1])),
+    );
+    const addOns = packageAddOns.get(pkg) ?? [];
+    const inherits = (pkg.description ?? "").match(/includes everything from the (\d+)\s*[-–]?\s*course/i)?.[1];
+    if (!words.length && !inherits) {
+      own.set(pkg, new Set(categories.filter((category) => !assignedAddOns.has(category) || addOns.includes(category))));
+      continue;
+    }
+    const set = new Set(addOns);
+    for (const c of categories) if (words.some((w) => singular(categoryBase(c)).endsWith(w))) set.add(c);
+    own.set(pkg, set);
+  }
+
+  const resolve = (pkg: MenuItem, depth = 0): Set<string> => {
+    const set = own.get(pkg);
+    if (!set) return new Set(categories);
+    const inherits = (pkg.description ?? "").match(/includes everything from the (\d+)\s*[-–]?\s*course/i)?.[1];
+    const parent = inherits && packages.find((p) => p !== pkg && new RegExp(`^${inherits}\\s*[-–]?\\s*course`, "i").test(p.name));
+    return parent && depth < packages.length ? new Set([...set, ...resolve(parent, depth + 1)]) : set;
+  };
+  const resolved = new Map(packages.map((pkg) => [pkg, resolve(pkg)]));
+  for (const pkg of packages) {
+    const desserts = resolved.get(pkg)!;
+    const count = packageCourseNumber(pkg.name);
+    if (count === 3 || count === 4) {
+      dessertCategories.forEach((category) => desserts.add(category));
+    } else if (count !== null) {
+      dessertCategories.forEach((category) => desserts.delete(category));
+    }
+  }
+  const mentioned = new Set([...resolved.values()].flatMap((set) => [...set]));
+  for (const pkg of packages) {
+    const set = resolved.get(pkg)!;
+    for (const category of categories) {
+      if (mentioned.has(category)) continue;
+      const count = packageCourseNumber(pkg.name);
+      if (dessertCategories.includes(category) && count !== null && count !== 3 && count !== 4) continue;
+      set.add(category);
+    }
+  }
+
+  const common = categories.filter((c) => [...resolved.values()].every((set) => set.has(c)));
+  if (common.length === categories.length) return null;
+
+  const ordered = [...packages].sort((a, b) => resolved.get(b)!.size - resolved.get(a)!.size);
+  for (let i = 1; i < ordered.length; i++) {
+    const larger = resolved.get(ordered[i - 1])!;
+    if (![...resolved.get(ordered[i])!].every((c) => larger.has(c))) return null;
+  }
+
+  const sections: PackageSections["sections"] = [];
+  const starts: number[] = [];
+  ordered.forEach((pkg, i) => {
+    starts.push(sections.length);
+    const next = i + 1 < ordered.length ? resolved.get(ordered[i + 1])! : new Set(common);
+    const only = categories.filter((c) => resolved.get(pkg)!.has(c) && !next.has(c));
+    if (only.length) {
+      sections.push({ title: only.map((c) => c.replace(/\s*\(choose\s+\d+\)/i, "").trim()).join(" & "), categories: only });
+    }
+  });
+  const targets = new Map(ordered.map((pkg, i) => [pkg, starts[i]]));
+  return { packages, common, sections, targets };
+}
+
 export async function createGoogleMenuForm(input: {
   eventId: string;
   title: string;
@@ -151,24 +245,7 @@ export async function createGoogleMenuForm(input: {
     groups.set(category, [...(groups.get(category) ?? []), item]);
   }
 
-  const partySizeItems = groups.get("Party Size");
-  const addonEntry = [...groups.entries()].find(([category]) => /4[\s-–]*course.*add[\s-]?on/i.test(category));
-  const fourCourseItem = partySizeItems?.find((item) =>
-    isFourCourseFamilyStyle(googleOptionValue(item)),
-  );
-  const showAddonConditionally = Boolean(partySizeItems && addonEntry && fourCourseItem);
-  const dessertEntries = [...groups.entries()].filter(([category]) => /\bdesserts?\b/i.test(category));
-  const dessertCategories = new Set(dessertEntries.map(([category]) => category));
-  const showDessertConditionally = Boolean(
-    partySizeItems?.some((item) => courseCount(item.name) !== null) && dessertEntries.length > 0,
-  );
-  const excludedCategories = new Set(["Party Size"]);
-  if (showAddonConditionally && addonEntry) excludedCategories.add(addonEntry[0]);
-  const menuEntries = [...groups.entries()].filter(([category]) => !excludedCategories.has(category));
-  const otherMenuEntries = menuEntries.filter(([category]) => !dessertCategories.has(category));
-  const addonSectionTitle = "4-Course Add-on";
-  const dessertMenuSectionTitle = "3- and 4-Course Menu Selections";
-  const menuSectionTitle = showDessertConditionally ? "Other Menu Selections" : "Menu selections";
+  const plan = packageSections(groups);
 
   const requests: Record<string, unknown>[] = [
     { updateFormInfo: { info: { description: `Menu selections for Tripleseat event ${input.eventId}.` }, updateMask: "description" } },
@@ -184,26 +261,12 @@ export async function createGoogleMenuForm(input: {
     requests.push(createTextQuestion(title, paragraph, required, itemIndex));
     itemIndex += 1;
   };
-  const createChoiceItem = (
-    category: string,
-    items: MenuItem[],
-    routeSectionIds?: { addon?: string; menu: string; dessertMenu?: string },
-  ) => {
+  const createChoiceItem = (category: string, items: MenuItem[], goToSectionId?: (item: MenuItem) => string) => {
     const singleChoice = category === "Party Size" || /\(Choose\s+1\)/i.test(category);
-    const options = items.map((item) => {
-      const value = googleOptionValue(item);
-      if (!routeSectionIds) return { value };
-      if (routeSectionIds.addon && isFourCourseFamilyStyle(value)) {
-        return { value, goToSectionId: routeSectionIds.addon };
-      }
-      const target = routeSectionIds.dessertMenu && courseCount(item.name)
-        ? routeSectionIds.dessertMenu
-        : routeSectionIds.menu;
-      return {
-        value,
-        goToSectionId: target,
-      };
-    });
+    const options = items.map((item) => ({
+      value: googleOptionValue(item),
+      ...(goToSectionId ? { goToSectionId: goToSectionId(item) } : {}),
+    }));
     return {
       title: `Choose ${category} items`,
       questionItem: {
@@ -218,90 +281,42 @@ export async function createGoogleMenuForm(input: {
       },
     };
   };
-  const addChoiceQuestion = (category: string, items: MenuItem[]) => {
-    addItem(createChoiceItem(category, items));
+  const addChoiceQuestion = (category: string) => {
+    addItem(createChoiceItem(category, groups.get(category) ?? []));
   };
 
   addTextQuestion("Guest name", false, true);
   addTextQuestion("Guest email", false, true);
 
-  if (showAddonConditionally && addonEntry) {
-    addItem({
-      title: addonSectionTitle,
-      pageBreakItem: {},
-    });
-    addChoiceQuestion(addonEntry[0], addonEntry[1]);
-  }
-
-  if (showDessertConditionally) {
-    addItem({
-      title: dessertMenuSectionTitle,
-      pageBreakItem: {},
-    });
-    for (const [category, items] of menuEntries) addChoiceQuestion(category, items);
-    addTextQuestion(NOTES_QUESTION, true, false);
-    addItem({
-      title: "Submit menu selections",
-      questionItem: {
-        question: {
-          required: true,
-          choiceQuestion: {
-            type: "RADIO",
-            shuffle: false,
-            options: [{ value: "Submit my menu selections", goToAction: "SUBMIT_FORM" }],
-          },
-        },
-      },
-    });
-    addItem({
-      title: menuSectionTitle,
-      pageBreakItem: {},
-    });
-    for (const [category, items] of otherMenuEntries) addChoiceQuestion(category, items);
-    addTextQuestion(NOTES_QUESTION, true, false);
-  } else if (showAddonConditionally) {
-    addItem({
-      title: menuSectionTitle,
-      pageBreakItem: {},
-    });
-    for (const [category, items] of menuEntries) addChoiceQuestion(category, items);
-    addTextQuestion(NOTES_QUESTION, true, false);
-  } else {
-    for (const [category, items] of groups) {
-      addChoiceQuestion(category, items);
+  if (plan) {
+    plan.common.forEach(addChoiceQuestion);
+    for (const section of plan.sections) {
+      addItem({ title: section.title, pageBreakItem: {} });
+      section.categories.forEach(addChoiceQuestion);
     }
-    addTextQuestion(NOTES_QUESTION, true, false);
+    addItem({ title: "Notes", pageBreakItem: {} });
+  } else {
+    [...groups.keys()].forEach(addChoiceQuestion);
   }
+  addTextQuestion(NOTES_QUESTION, true, false);
 
-  const usesSectionRouting = showAddonConditionally || showDessertConditionally;
   const configured = await requestGoogle(
     `https://forms.googleapis.com/v1/forms/${encodeURIComponent(created.formId)}:batchUpdate`,
     {
       method: "POST",
       headers,
-      body: JSON.stringify({
-        requests,
-        ...(usesSectionRouting ? { includeFormInResponse: true } : {}),
-      }),
+      body: JSON.stringify({ requests, ...(plan ? { includeFormInResponse: true } : {}) }),
     },
     "Google Form configuration",
   );
-  if (usesSectionRouting && partySizeItems) {
+  if (plan) {
     const formItems = isRecord(configured.form) && Array.isArray(configured.form.items)
       ? configured.form.items.filter(isRecord)
       : [];
-    const getSectionId = (title: string) => {
-      const section = formItems.find((item) => item.title === title && isRecord(item.pageBreakItem));
-      return isRecord(section) && typeof section.itemId === "string" ? section.itemId : null;
-    };
-    const addonSectionId = showAddonConditionally ? getSectionId(addonSectionTitle) : undefined;
-    const dessertMenuSectionId = showDessertConditionally ? getSectionId(dessertMenuSectionTitle) : undefined;
-    const menuSectionId = getSectionId(menuSectionTitle);
-    if (
-      !menuSectionId ||
-      (showAddonConditionally && !addonSectionId) ||
-      (showDessertConditionally && !dessertMenuSectionId)
-    ) {
+    const sectionIds = formItems
+      .filter((item) => isRecord(item.pageBreakItem) && typeof item.itemId === "string")
+      .map((item) => item.itemId as string);
+    if (sectionIds.length !== plan.sections.length + 1) {
       throw new GoogleFormsError("Google Forms API did not return the generated section IDs");
     }
 
@@ -314,11 +329,7 @@ export async function createGoogleMenuForm(input: {
           requests: [
             {
               createItem: {
-                item: createChoiceItem("Party Size", partySizeItems, {
-                  ...(addonSectionId ? { addon: addonSectionId } : {}),
-                  menu: menuSectionId,
-                  ...(dessertMenuSectionId ? { dessertMenu: dessertMenuSectionId } : {}),
-                }),
+                item: createChoiceItem("Party Size", plan.packages, (item) => sectionIds[plan.targets.get(item)!]),
                 location: { index: 2 },
               },
             },

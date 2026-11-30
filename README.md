@@ -76,7 +76,7 @@ flowchart TD
 |---|---|---|
 | Home page shortcuts to separate form creation and review screens | Direct entry to the team's main workflows | MVP |
 | Create page: build a form for an event from a menu PDF or Excel workbook (parsed, then reviewed/edited), or a saved template | Reuses the menus they already have; no retyping item lists | MVP |
-| Guest link: a public Google Form with menu checkboxes, one form per event; 4-Course Family Style routes through its add-on section | Hosts can respond without visiting the deployed app | MVP |
+| Guest link: a public Google Form with menu checkboxes, one form per event; each package only shows the courses it includes | Hosts can respond without visiting the deployed app | MVP |
 | Review responses in Google Forms | The events team can see each guest's selections in the form owner's Google account | MVP |
 | Automatically write picks to Tripleseat, email the team, and log in SQLite | Removes manual follow-up | Later |
 | Auto-create the form when an event is booked (Tripleseat webhook) | Zero manual steps | Later |
@@ -86,7 +86,7 @@ flowchart TD
 - Team form builder (PDF/Excel upload with review screen, or saved template); no app-level login, so keep the staff deployment protected
 - Public Google Form with checkboxes, generated for each event
 - Responses reviewed in the app (event View page); staff click **Send to Tripleseat** per response. No automatic email for these forms
-- When a menu includes the 4-Course Family Style package and its add-on category, only that package choice shows the add-on question
+- Each Party Size package only shows the courses it includes, read from its description ("Select 3 Desserts", "Includes everything from the 3-Course menu") and add-on categories named after it. E.g. 2-Course skips Desserts and 3-Course skips the 4-Course add-on. If packages don't nest this way, every course is shown
 
 **Later:**
 - Automatically process Google Form responses, auto-trigger on booking, quantities/limits
@@ -145,9 +145,9 @@ On the event View page each Google Form response has a **Send to Tripleseat** bu
 Forms created before the Google Forms integration still use the in-app guest form, which sends to Tripleseat on submit.
 
 - Token: `TRIPLESEAT_ACCESS_TOKEN`, or refresh-token grant (rotated token stored in the database), or `client_credentials`.
-- `applySelectionsToEvent` (`src/lib/tripleseat.ts`) reads the event, replaces a delimited `--- Guest menu selections ---` block in the configured event field (`TRIPLESEAT_MENU_FIELD`), `PUT`s it back, then re-reads the event to confirm the change.
+- `applySelectionsToEvent` (`src/lib/tripleseat.ts`) reads the event, replaces a delimited `--- Guest menu selections ---` block in the configured event field (`TRIPLESEAT_MENU_FIELD`, default `description`; events have no `menu_notes` field), `PUT`s it back, then re-reads the event to confirm the change.
 - Menu Selections mode (`TRIPLESEAT_WRITE_MODE=menu_selections`): staff enter each item's Tripleseat item ID (from Settings → Menus) in the review editor; on submit, each selected item is `POST`ed to the event's Menu Selections (`TRIPLESEAT_MENU_SELECTIONS_PATH`). The endpoint and body shape are unconfirmed until checked against the account's API docs; submissions with unmapped items are rejected with a clear status rather than partially written.
-- Safety: when `TRIPLESEAT_TEST_EVENT_ID` is set, writes to any other event are refused. `TRIPLESEAT_DRY_RUN=1` logs the payload instead of calling Tripleseat.
+- Safety: when `TRIPLESEAT_TEST_EVENT_ID` is set, writes to any other event are refused. `TRIPLESEAT_DRY_RUN=1` still reads the event (so a wrong event ID or missing field fails) but logs the payload instead of writing it.
 - Tripleseat's full endpoint reference is only inside the account (Settings → API → Documentation). New OAuth apps are read-only until Tripleseat approves write scopes ("Request Expanded Access").
 
 ### Run it locally

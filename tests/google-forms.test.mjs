@@ -71,16 +71,19 @@ test("creates separate sections and routes only the 4-Course package through its
     .filter((request) => request.createItem)
     .map((request) => request.createItem.item);
   assert.equal(initialItems.some((item) => item.title === "Choose Party Size items"), false);
-  assert.equal(initialItems.some((item) => item.title === "4-Course Add-on" && item.pageBreakItem), true);
+  assert.equal(
+    initialItems.some((item) => item.title === "4-Course Family Style Add-on" && item.pageBreakItem),
+    true,
+  );
 
-  const addonSectionId = mock.formItems.find((item) => item.title === "4-Course Add-on").itemId;
-  const menuSectionId = mock.formItems.find((item) => item.title === "Menu selections").itemId;
+  const addonSectionId = mock.formItems.find((item) => item.title === "4-Course Family Style Add-on").itemId;
+  const notesSectionId = mock.formItems.find((item) => item.title === "Notes").itemId;
   const routedPartySize = routing.requests[0].createItem;
   const options = routedPartySize.item.questionItem.question.choiceQuestion.options;
   assert.equal(routedPartySize.location.index, 2);
   assert.equal(routedPartySize.item.questionItem.question.choiceQuestion.type, "RADIO");
   assert.equal(options.find((option) => option.value.startsWith("4-Course")).goToSectionId, addonSectionId);
-  assert.equal(options.find((option) => option.value.startsWith("2-Course")).goToSectionId, menuSectionId);
+  assert.equal(options.find((option) => option.value.startsWith("2-Course")).goToSectionId, notesSectionId);
   assert.equal(result.editUrl, "https://docs.google.com/forms/d/test-form-id/edit");
 });
 
@@ -108,29 +111,26 @@ test("shows dessert choices only in the 3- and 4-course menu path", async (t) =>
   assert.equal(configuration.includeFormInResponse, true);
 
   const sectionId = (title) => mock.formItems.find((item) => item.title === title).itemId;
-  const addonSectionId = sectionId("4-Course Add-on");
-  const dessertMenuSectionId = sectionId("3- and 4-Course Menu Selections");
-  const otherMenuSectionId = sectionId("Other Menu Selections");
+  const addonSectionId = sectionId("4-Course Family Style Add-on");
+  const dessertMenuSectionId = sectionId("Desserts");
+  const notesSectionId = sectionId("Notes");
   const partySize = routing.requests[0].createItem.item;
   const options = partySize.questionItem.question.choiceQuestion.options;
-  assert.equal(options.find((option) => option.value.startsWith("2-Course")).goToSectionId, otherMenuSectionId);
+  assert.equal(options.find((option) => option.value.startsWith("2-Course")).goToSectionId, notesSectionId);
   assert.equal(options.find((option) => option.value.startsWith("3-Course")).goToSectionId, dessertMenuSectionId);
   assert.equal(options.find((option) => option.value.startsWith("4-Course")).goToSectionId, addonSectionId);
 
-  const dessertMenuIndex = mock.formItems.findIndex((item) => item.title === "3- and 4-Course Menu Selections");
-  const otherMenuIndex = mock.formItems.findIndex((item) => item.title === "Other Menu Selections");
-  const dessertMenuItems = mock.formItems.slice(dessertMenuIndex + 1, otherMenuIndex);
-  const otherMenuItems = mock.formItems.slice(otherMenuIndex + 1);
+  const addonIndex = mock.formItems.findIndex((item) => item.title === "4-Course Family Style Add-on");
+  const dessertMenuIndex = mock.formItems.findIndex((item) => item.title === "Desserts");
+  const notesIndex = mock.formItems.findIndex((item) => item.title === "Notes");
+  const addonItems = mock.formItems.slice(addonIndex + 1, dessertMenuIndex);
+  const dessertMenuItems = mock.formItems.slice(dessertMenuIndex + 1, notesIndex);
+  const notesItems = mock.formItems.slice(notesIndex + 1);
+  assert.equal(addonItems.some((item) => item.title === "Choose 4-Course Family Style Add-on (Choose 1) items"), true);
   assert.equal(dessertMenuItems.some((item) => item.title === "Choose Desserts (Choose 1) items"), true);
-  assert.equal(otherMenuItems.some((item) => item.title === "Choose Desserts (Choose 1) items"), false);
-  assert.equal(dessertMenuItems.some((item) => item.title === "Notes for the event team (optional)"), true);
-  assert.equal(otherMenuItems.some((item) => item.title === "Notes for the event team (optional)"), true);
-
-  const submit = dessertMenuItems.find((item) => item.title === "Submit menu selections");
-  assert.equal(
-    submit.questionItem.question.choiceQuestion.options[0].goToAction,
-    "SUBMIT_FORM",
-  );
+  assert.equal(addonItems.some((item) => item.title === "Choose Desserts (Choose 1) items"), false);
+  assert.equal(notesItems.some((item) => item.title === "Choose Desserts (Choose 1) items"), false);
+  assert.equal(notesItems.some((item) => item.title === "Notes for the event team (optional)"), true);
 });
 
 test("does not add conditional sections when no matching add-on category exists", async (t) => {
