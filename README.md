@@ -113,7 +113,7 @@ flowchart TD
 | Excel extraction | SheetJS (`xlsx`) | Imports `.xlsx` and `.xls` menu workbooks by Category and Menu Item columns |
 | Outside services / APIs | Google Forms API (OAuth); legacy Tripleseat and email integrations | Google Forms owns the public form and its responses |
 | Hosting / where it runs | Vercel + Turso (or Render with a disk via `render.yaml`) | Free tiers; no server to manage |
-| Access control | Vercel deployment protection for staff; Google Forms responder links for guests | Guests do not need access to the Vercel app |
+| Access control | Shared team PIN (`TEAM_PIN`) → signed httpOnly cookie checked by `src/middleware.ts` for `/team`, `/api/team` and Connect Tripleseat; 5 wrong PINs per client (20 overall) lock login for 15 minutes; guests use Google Forms links | Private but simple, no accounts; guests never need the app |
 
 ### Architecture
 
@@ -172,7 +172,7 @@ npm run dev                  # http://localhost:3000
    ```
 2. In Vercel, **Add New → Project**, import this repo, choose the `devin` branch for Production (or merge first). `vercel.json` sets the framework to Next.js (Vercel can't detect it when the production branch has no app code). `package.json` pins deployments to Node.js 24.x, which is verified with the PDF parser.
 3. In Google Cloud Console, enable the Google Forms API and Google Drive API, configure the OAuth consent screen, and create a Web application OAuth client. For OAuth Playground, add `https://developers.google.com/oauthplayground` as an allowed redirect URI. In OAuth Playground settings, select **Use your own OAuth credentials**, then authorize the `https://www.googleapis.com/auth/drive.file` scope and exchange the code for a refresh token.
-4. Under **Settings → Environment Variables** set `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, and `GOOGLE_REFRESH_TOKEN` for Production (and Preview if you test there), using the Google account that should own generated forms. Also set `TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN`, and optionally `APP_BASE_URL` (your Vercel domain). The account that authorizes the OAuth client owns the forms.
+4. Under **Settings → Environment Variables** set `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, and `GOOGLE_REFRESH_TOKEN` for Production (and Preview if you test there), using the Google account that should own generated forms. Also set `TEAM_PIN` (the staff PIN), `SESSION_SECRET` (a random string, e.g. `openssl rand -hex 32`), `TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN`, and optionally `APP_BASE_URL` (your Vercel domain). The account that authorizes the OAuth client owns the forms.
 5. Tables are created on the first request. To add the sample templates, run once from your machine with the Turso values set: `TURSO_DATABASE_URL=… TURSO_AUTH_TOKEN=… npm run db:seed`.
 
 Menu PDF and Excel uploads are capped at 4 MB because Vercel functions reject request bodies over 4.5 MB. Excel workbooks need Category and Menu Item columns. Package rows become Party Size options with their prices and selection rules in the description; detailed menu rows become category questions, with additional prices included in item descriptions.
@@ -186,6 +186,7 @@ Generated forms are published and shared with anyone as responders; Google Works
 ### Project layout
 | Path | What |
 |---|---|
+| `src/app/team/login` | Team PIN login |
 | `src/app/team/create` | Form builder |
 | `src/app/team/forms` | Form review and response counts |
 | `src/app/f/[slug]` | Legacy in-app guest forms |
