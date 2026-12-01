@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import * as XLSX from "xlsx";
-import { parseMenuText } from "../src/features/uploads/lib/parse-menu-text.ts";
-import { parseMenuWorkbook } from "../src/features/uploads/lib/parse-excel.ts";
+import { parseMenuText } from "../../src/features/uploads/lib/parse-menu-text.ts";
+import { parseMenuWorkbook } from "../../src/features/uploads/lib/parse-excel.ts";
 
 test("parseMenuText keeps categories and joins description lines while ignoring page noise", () => {
   const items = parseMenuText(`-- 1 of 2 --

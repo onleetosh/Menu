@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { createGoogleMenuForm } from "../src/server/google/index.ts";
+import { createGoogleMenuForm } from "../../src/server/google/index.ts";
 
 const credentials = ["GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET", "GOOGLE_REFRESH_TOKEN"];
 
