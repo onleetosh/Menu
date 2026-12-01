@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { createSubmission, getFormBySlug, updateSubmissionStatus } from "@/lib/db";
+import { createSubmission, getFormBySlug, updateSubmissionStatus } from "@/server/db";
 import { buildSummary, sendTeamEmail } from "@/lib/email";
 import { TripleseatError, applySelectionsToEvent } from "@/lib/tripleseat";
 

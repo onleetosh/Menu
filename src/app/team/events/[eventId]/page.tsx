@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import SendToTripleseat from "@/components/SendToTripleseat";
 import { groupByCategory } from "@/features/menus/lib/group-by-category";
-import { getFormByEventId, listSubmissions, listTripleseatSends } from "@/lib/db";
+import { getFormByEventId, listSubmissions, listTripleseatSends } from "@/server/db";
 import {
   GoogleFormsError,
   choiceCategory,

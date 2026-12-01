@@ -1,4 +1,4 @@
-import { kvGet, kvSet } from "./db";
+import { kvGet, kvSet } from "../server/db/index.ts";
 import type { MenuItem } from "../types/menu";
 import { groupByCategory } from "../features/menus/lib/group-by-category.ts";
 

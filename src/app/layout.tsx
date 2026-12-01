@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import "./globals.css";
-import { databaseMissing } from "@/lib/db";
+import { databaseMissing } from "@/server/db";
 
 export const metadata: Metadata = {
   title: "Relentless Tool",

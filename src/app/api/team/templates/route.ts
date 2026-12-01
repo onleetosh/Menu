@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { listTemplates, upsertTemplate } from "@/lib/db";
+import { listTemplates, upsertTemplate } from "@/server/db";
 import { cleanItems } from "@/features/menus/lib/clean-items";
 
 export const runtime = "nodejs";

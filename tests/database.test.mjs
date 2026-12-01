@@ -21,7 +21,7 @@ test("persists templates, forms, and submissions in an isolated SQLite database"
     }
   });
 
-  const database = await import("../src/lib/db.ts");
+  const database = await import("../src/server/db/index.ts");
   const items = [
     { id: "starter", name: "Hamachi Crudo", category: "Starters", description: "yuzu, citrus" },
   ];

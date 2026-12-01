@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import GuestForm from "@/components/GuestForm";
-import { getFormBySlug } from "@/lib/db";
+import { getFormBySlug } from "@/server/db";
 
 export const dynamic = "force-dynamic";
 

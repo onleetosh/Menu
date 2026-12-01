@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { TEAM_COOKIE, teamAuthConfigured, teamToken } from "@/lib/auth/session";
-import { clearLoginAttempt, recordLoginAttempts } from "@/lib/db";
+import { clearLoginAttempt, recordLoginAttempts } from "@/server/db";
 
 const MAX_FAILURES = 5;
 const LOCKOUT_MS = 15 * 60 * 1000;

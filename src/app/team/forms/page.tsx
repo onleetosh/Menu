@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { headers } from "next/headers";
-import { listForms, listSubmissions } from "@/lib/db";
+import { listForms, listSubmissions } from "@/server/db";
 import { countGoogleFormResponses } from "@/lib/google-forms";
 import { tripleseatConnected } from "@/lib/tripleseat";
 import { appBaseUrlFromHeaders } from "@/lib/app-base-url";

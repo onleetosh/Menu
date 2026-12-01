@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { claimTripleseatSend, getFormByEventId, recordTripleseatSend } from "@/lib/db";
+import { claimTripleseatSend, getFormByEventId, recordTripleseatSend } from "@/server/db";
 import { GoogleFormsError, listGoogleFormResponses, responseSelections } from "@/lib/google-forms";
 import { TripleseatError, applySelectionsToEvent } from "@/lib/tripleseat";
 
