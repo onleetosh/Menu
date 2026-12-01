@@ -1,6 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { NextResponse } from "next/server";
-import { tripleseatAuthorizeUrl } from "@/lib/tripleseat";
+import { tripleseatAuthorizeUrl } from "@/server/tripleseat";
 import { appBaseUrl } from "@/lib/app-base-url";
 
 export const runtime = "nodejs";

@@ -1,8 +1,8 @@
 import Link from "next/link";
 import { headers } from "next/headers";
 import { listForms, listSubmissions } from "@/server/db";
-import { countGoogleFormResponses } from "@/lib/google-forms";
-import { tripleseatConnected } from "@/lib/tripleseat";
+import { countGoogleFormResponses } from "@/server/google";
+import { tripleseatConnected } from "@/server/tripleseat";
 import { appBaseUrlFromHeaders } from "@/lib/app-base-url";
 import LogoutButton from "@/components/LogoutButton";
 

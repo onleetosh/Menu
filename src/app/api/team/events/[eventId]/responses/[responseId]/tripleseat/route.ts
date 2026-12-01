@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { claimTripleseatSend, getFormByEventId, recordTripleseatSend } from "@/server/db";
-import { GoogleFormsError, listGoogleFormResponses, responseSelections } from "@/lib/google-forms";
-import { TripleseatError, applySelectionsToEvent } from "@/lib/tripleseat";
+import { GoogleFormsError, listGoogleFormResponses } from "@/server/google";
+import { responseSelections } from "@/features/integrations/google/lib/form-values";
+import { TripleseatError, applySelectionsToEvent } from "@/server/tripleseat";
 
 export const runtime = "nodejs";
 

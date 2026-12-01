@@ -1,4 +1,4 @@
-import type { EventForm, MenuItem } from "../types/menu";
+import type { EventForm, MenuItem } from "../types/menu.ts";
 import { groupByCategory } from "../features/menus/lib/group-by-category.ts";
 
 export type EmailResult = { status: "sent" | "skipped"; detail: string };

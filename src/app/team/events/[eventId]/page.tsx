@@ -3,12 +3,8 @@ import { notFound } from "next/navigation";
 import SendToTripleseat from "@/components/SendToTripleseat";
 import { groupByCategory } from "@/features/menus/lib/group-by-category";
 import { getFormByEventId, listSubmissions, listTripleseatSends } from "@/server/db";
-import {
-  GoogleFormsError,
-  choiceCategory,
-  listGoogleFormResponses,
-  type GoogleFormResponse,
-} from "@/lib/google-forms";
+import { GoogleFormsError, listGoogleFormResponses } from "@/server/google";
+import { choiceCategory, type GoogleFormResponse } from "@/features/integrations/google/lib/form-values";
 import type { EventForm } from "@/types/menu";
 
 export const dynamic = "force-dynamic";

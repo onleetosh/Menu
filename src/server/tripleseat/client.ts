@@ -1,6 +1,4 @@
-import { kvGet, kvSet } from "../server/db/index.ts";
-import type { MenuItem } from "../types/menu";
-import { groupByCategory } from "../features/menus/lib/group-by-category.ts";
+import { kvGet, kvSet } from "../db/index.ts";
 
 const API = "https://api.tripleseat.com";
 
@@ -96,7 +94,7 @@ export async function exchangeTripleseatCode(code: string, redirectUri: string):
   cached = { accessToken: json.access_token, expiresAt: Date.now() + (json.expires_in ?? 7200) * 1000 };
 }
 
-async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
+export async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
   const url = new URL(`${API}${path}`);
   if (process.env.TRIPLESEAT_SITE_ID) url.searchParams.set("site_id", process.env.TRIPLESEAT_SITE_ID);
 
@@ -124,124 +122,4 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
 export function tripleseatConfigured(): boolean {
   if (process.env.TRIPLESEAT_DRY_RUN === "1") return false;
   return !!(process.env.TRIPLESEAT_ACCESS_TOKEN || (process.env.TRIPLESEAT_CLIENT_ID && process.env.TRIPLESEAT_CLIENT_SECRET));
-}
-
-export type TripleseatEvent = Record<string, unknown> & { id: number; name?: string };
-
-export async function getEvent(eventId: string): Promise<TripleseatEvent> {
-  const json = await request<{ event?: TripleseatEvent } & TripleseatEvent>("GET", `/v1/events/${eventId}.json`);
-  return json.event ?? json;
-}
-
-const BLOCK_START = "--- Guest menu selections ---";
-const BLOCK_END = "--- End guest menu selections ---";
-
-const stripMarkers = (s: string) => s.replaceAll(BLOCK_START, "").replaceAll(BLOCK_END, "");
-
-export function formatMenuBlock(items: MenuItem[], rawNotes?: string): string {
-  const notes = rawNotes && stripMarkers(rawNotes);
-  const byCat = groupByCategory(items);
-  const lines = [BLOCK_START, `Submitted via guest menu form on ${new Date().toISOString().slice(0, 10)}`];
-  for (const [cat, list] of byCat) {
-    lines.push("", `${cat}:`);
-    for (const it of list) lines.push(stripMarkers(`- ${it.name}${it.description ? ` (${it.description})` : ""}`));
-  }
-  if (notes) lines.push("", `Guest notes: ${notes}`);
-  lines.push(BLOCK_END);
-  return lines.join("\n");
-}
-
-/** Replace a previous selections block (if any) so resubmits don't duplicate. */
-export function mergeMenuBlock(existing: string, block: string): string {
-  const start = existing.indexOf(BLOCK_START);
-  const end = existing.indexOf(BLOCK_END);
-  if (start !== -1 && end > start) {
-    return existing.slice(0, start) + block + existing.slice(end + BLOCK_END.length);
-  }
-  return existing.trim() ? `${existing.trim()}\n\n${block}` : block;
-}
-
-export type ApplyResult = { status: "updated" | "dry_run"; detail: string };
-
-const DEFAULT_MENU_SELECTIONS_PATH = "/v1/events/{eventId}/menu_selections.json";
-
-/**
- * Builds the Menu Selections payload. Endpoint and body shape are unconfirmed until checked against
- * the account's API docs (Settings → API → Documentation); adjust TRIPLESEAT_MENU_SELECTIONS_PATH / this shape then.
- */
-export function buildMenuSelectionsPayload(items: MenuItem[], notes?: string) {
-  const unmapped = items.filter((it) => !it.tripleseatItemId).map((it) => it.name);
-  const note = notes ? `Guest notes: ${notes}` : "";
-  return {
-    unmapped,
-    body: {
-      menu_selections: items
-        .filter((it) => it.tripleseatItemId)
-        .map((it) => ({ menu_item_id: Number(it.tripleseatItemId), quantity: 1, notes: note })),
-    },
-  };
-}
-
-async function applyToMenuSelections(
-  eventId: string,
-  items: MenuItem[],
-  notes?: string,
-): Promise<ApplyResult> {
-  const path = (process.env.TRIPLESEAT_MENU_SELECTIONS_PATH || DEFAULT_MENU_SELECTIONS_PATH).replace(
-    "{eventId}",
-    eventId,
-  );
-  const { unmapped, body } = buildMenuSelectionsPayload(items, notes);
-  if (unmapped.length) {
-    throw new TripleseatError(`No Tripleseat item ID set for: ${unmapped.join(", ")}`);
-  }
-  if (process.env.TRIPLESEAT_DRY_RUN === "1") {
-    return { status: "dry_run", detail: `POST ${path}\n${JSON.stringify(body, null, 2)}` };
-  }
-  await request("POST", path, body);
-  return {
-    status: "updated",
-    detail: `Added ${body.menu_selections.length} items to Menu Selections on event ${eventId}`,
-  };
-}
-
-/**
- * Writes the guest's selections to the event in Tripleseat.
- * TRIPLESEAT_WRITE_MODE=menu_selections adds each item (by Tripleseat item ID) to the event's Menu Selections;
- * otherwise a text block is kept in TRIPLESEAT_MENU_FIELD on the event (PUT /v1/events/:id.json).
- */
-export async function applySelectionsToEvent(
-  eventId: string,
-  items: MenuItem[],
-  notes?: string,
-): Promise<ApplyResult> {
-  const testEventId = process.env.TRIPLESEAT_TEST_EVENT_ID;
-  if (testEventId && testEventId !== eventId) {
-    throw new TripleseatError(`Refusing to write to event ${eventId}: only test event ${testEventId} is allowed`);
-  }
-  if (process.env.TRIPLESEAT_WRITE_MODE === "menu_selections") {
-    return applyToMenuSelections(eventId, items, notes);
-  }
-
-  const field = process.env.TRIPLESEAT_MENU_FIELD || "description";
-  const block = formatMenuBlock(items, notes);
-
-  const event = await getEvent(eventId);
-  if (!(field in event)) {
-    throw new TripleseatError(`Event ${eventId} has no "${field}" field; set TRIPLESEAT_MENU_FIELD`);
-  }
-  if (process.env.TRIPLESEAT_DRY_RUN === "1") {
-    return { status: "dry_run", detail: `PUT /v1/events/${eventId}.json { event: { ${field}: ... } }\n${block}` };
-  }
-
-  const current = typeof event[field] === "string" ? (event[field] as string) : "";
-  const value = mergeMenuBlock(current, block);
-  await request("PUT", `/v1/events/${eventId}.json`, { event: { [field]: value } });
-
-  const after = await getEvent(eventId);
-  const saved = typeof after[field] === "string" && (after[field] as string).includes(BLOCK_START);
-  if (!saved) {
-    throw new TripleseatError(`Tripleseat accepted the update but field "${field}" did not change`);
-  }
-  return { status: "updated", detail: `Event ${eventId} field "${field}" updated with ${items.length} items` };
 }

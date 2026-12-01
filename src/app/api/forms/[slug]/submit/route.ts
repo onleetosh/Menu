@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { createSubmission, getFormBySlug, updateSubmissionStatus } from "@/server/db";
-import { buildSummary, sendTeamEmail } from "@/lib/email";
-import { TripleseatError, applySelectionsToEvent } from "@/lib/tripleseat";
+import { buildSummary, sendTeamEmail } from "@/server/email";
+import { TripleseatError, applySelectionsToEvent } from "@/server/tripleseat";
 
 export const runtime = "nodejs";
 

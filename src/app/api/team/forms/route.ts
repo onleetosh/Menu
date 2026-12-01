@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { DuplicateFormError, createForm, getFormByEventId, getTemplate, listForms } from "@/server/db";
-import { createGoogleMenuForm, GoogleFormsError } from "@/lib/google-forms";
+import { createGoogleMenuForm, GoogleFormsError } from "@/server/google";
 import { appBaseUrl } from "@/lib/app-base-url";
 import { cleanItems } from "@/features/menus/lib/clean-items";
 
