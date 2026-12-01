@@ -1,3 +1,4 @@
+import "server-only";
 import type { EventForm, MenuItem } from "../types/menu.ts";
 import { groupByCategory } from "../features/menus/lib/group-by-category.ts";
 

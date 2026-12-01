@@ -1,3 +1,4 @@
+import "server-only";
 export class GoogleFormsError extends Error {
   readonly status: number;
 

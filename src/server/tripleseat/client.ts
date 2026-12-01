@@ -1,3 +1,4 @@
+import "server-only";
 import { kvGet, kvSet } from "../db/index.ts";
 
 const API = "https://api.tripleseat.com";

@@ -1,3 +1,4 @@
+import "server-only";
 import { createClient, type Client, type InArgs } from "@libsql/client";
 import fs from "node:fs";
 import path from "node:path";
