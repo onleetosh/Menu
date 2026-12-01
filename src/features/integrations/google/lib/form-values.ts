@@ -6,6 +6,9 @@ export const googleOptionValue = (item: MenuItem) =>
 
 export const NOTES_QUESTION = "Notes for the event team (optional)";
 
+/** Required single-option question ending each package page; its answer routes the guest to the Notes page. */
+export const CONTINUE_QUESTION = "Continue to guest details";
+
 /** Checkbox questions are titled "Choose <category> items"; returns the category, or null for other questions. */
 export const choiceCategory = (title: string) => title.match(/^Choose (.+) items$/)?.[1] ?? null;
 

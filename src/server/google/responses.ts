@@ -1,4 +1,4 @@
-import type { GoogleFormResponse } from "../../features/integrations/google/lib/form-values.ts";
+import { CONTINUE_QUESTION, type GoogleFormResponse } from "../../features/integrations/google/lib/form-values.ts";
 import { getAccessToken, isRecord, requestGoogle } from "./client.ts";
 
 /** Reads a form's responses (newest first), with answers in the form's question order. */
@@ -12,7 +12,7 @@ export async function listGoogleFormResponses(formId: string): Promise<GoogleFor
   for (const item of Array.isArray(form.items) ? form.items : []) {
     if (!isRecord(item) || !isRecord(item.questionItem) || !isRecord(item.questionItem.question)) continue;
     const id = item.questionItem.question.questionId;
-    if (typeof id === "string") questions.push({ id, title: typeof item.title === "string" ? item.title : "Question" });
+    if (typeof id === "string" && item.title !== CONTINUE_QUESTION) questions.push({ id, title: typeof item.title === "string" ? item.title : "Question" });
   }
 
   const raw: Record<string, unknown>[] = [];

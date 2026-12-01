@@ -1,6 +1,6 @@
 import type { MenuItem } from "../../types/menu.ts";
 import { packageSections } from "../../features/packages/lib/package-sections.ts";
-import { NOTES_QUESTION, googleOptionValue } from "../../features/integrations/google/lib/form-values.ts";
+import { CONTINUE_QUESTION, NOTES_QUESTION, googleOptionValue } from "../../features/integrations/google/lib/form-values.ts";
 import { GoogleFormsError, getAccessToken, isRecord, requestGoogle } from "./client.ts";
 
 type GoogleForm = {
@@ -62,7 +62,7 @@ export async function createGoogleMenuForm(input: {
 
   const plan = packageSections(groups);
   const packages = groups.get("Party Size") ?? [];
-  const hasPackages = packages.length > 0;
+  const routed = plan !== null && plan.pages.length > 1;
 
   const requests: Record<string, unknown>[] = [
     { updateFormInfo: { info: { description: `Menu selections for Tripleseat event ${input.eventId}.` }, updateMask: "description" } },
@@ -103,17 +103,10 @@ export async function createGoogleMenuForm(input: {
   };
 
   if (plan) {
-    for (const section of plan.sections) {
-      addItem({ title: section.title, pageBreakItem: {} });
-      section.categories.forEach(addChoiceQuestion);
+    for (const page of plan.pages) {
+      addItem({ title: page.title, pageBreakItem: {} });
+      page.categories.forEach(addChoiceQuestion);
     }
-    addItem({ title: "Notes", pageBreakItem: {} });
-    addTextQuestion("Guest name", false, true);
-    addTextQuestion("Guest email", false, true);
-    addTextQuestion(NOTES_QUESTION, true, false);
-  } else if (hasPackages) {
-    addItem({ title: "Menu selections", pageBreakItem: {} });
-    [...groups.keys()].filter((category) => category !== "Party Size").forEach(addChoiceQuestion);
     addItem({ title: "Notes", pageBreakItem: {} });
     addTextQuestion("Guest name", false, true);
     addTextQuestion("Guest email", false, true);
@@ -130,20 +123,51 @@ export async function createGoogleMenuForm(input: {
     {
       method: "POST",
       headers,
-      body: JSON.stringify({ requests, ...(hasPackages ? { includeFormInResponse: true } : {}) }),
+      body: JSON.stringify({ requests, ...(plan ? { includeFormInResponse: true } : {}) }),
     },
     "Google Form configuration",
   );
-  if (hasPackages) {
+  if (plan) {
     const formItems = isRecord(configured.form) && Array.isArray(configured.form.items)
       ? configured.form.items.filter(isRecord)
       : [];
-    const sectionIds = formItems
-      .filter((item) => isRecord(item.pageBreakItem) && typeof item.itemId === "string")
-      .map((item) => item.itemId as string);
-    const expectedSections = plan ? plan.sections.length + 1 : 2;
-    if (sectionIds.length !== expectedSections) {
+    const sections = formItems
+      .map((item, index) => ({ item, index }))
+      .filter(({ item }) => isRecord(item.pageBreakItem) && typeof item.itemId === "string")
+      .map(({ item, index }) => ({ id: item.itemId as string, index }));
+    if (sections.length !== plan.pages.length + 1) {
       throw new GoogleFormsError("Google Forms API did not return the generated section IDs");
+    }
+    const notes = sections[sections.length - 1];
+    const pageOf = (item: MenuItem) => plan.pages.findIndex((page) => page.packages.includes(item));
+
+    // Party Size goes first (index 0), shifting every existing item by one. Each package page then ends with a
+    // required question that jumps to Notes, inserted from the last page back so earlier indexes stay valid.
+    const routingRequests: Record<string, unknown>[] = [
+      {
+        createItem: {
+          item: createChoiceItem("Party Size", packages, routed ? (item) => sections[pageOf(item)].id : undefined),
+          location: { index: 0 },
+        },
+      },
+    ];
+    if (routed) {
+      for (let page = plan.pages.length - 1; page >= 0; page--) {
+        routingRequests.push({
+          createItem: {
+            item: {
+              title: CONTINUE_QUESTION,
+              questionItem: {
+                question: {
+                  required: true,
+                  choiceQuestion: { type: "RADIO", options: [{ value: "Continue", goToSectionId: notes.id }] },
+                },
+              },
+            },
+            location: { index: sections[page + 1].index + 1 },
+          },
+        });
+      }
     }
 
     await requestGoogle(
@@ -151,20 +175,7 @@ export async function createGoogleMenuForm(input: {
       {
         method: "POST",
         headers,
-        body: JSON.stringify({
-          requests: [
-            {
-              createItem: {
-                item: createChoiceItem(
-                  "Party Size",
-                  packages,
-                  plan ? (item) => sectionIds[plan.targets.get(item)!] : undefined,
-                ),
-                location: { index: 0 },
-              },
-            },
-          ],
-        }),
+        body: JSON.stringify({ requests: routingRequests }),
       },
       "Google Form section routing",
     );

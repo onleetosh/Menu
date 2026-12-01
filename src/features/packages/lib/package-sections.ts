@@ -8,25 +8,28 @@ const packageCourseNumber = (name: string) => {
   return match ? Number(match[1]) : null;
 };
 
+export type PackagePage = {
+  title: string;
+  /** Party Size items routed to this page. */
+  packages: MenuItem[];
+  /** Courses on the page, in menu order: regular courses, then package add-ons, then desserts. */
+  categories: string[];
+};
+
 export type PackageSections = {
   packages: MenuItem[];
-  /** Categories every package includes; shown after package-specific sections. */
-  common: string[];
-  /** Pages shown only to some packages, in form order; each package continues from its target page to the end. */
-  sections: { title: string; categories: string[] }[];
-  /** Party Size item → index of its first page in `sections` (`sections.length` = the final Notes page). */
-  targets: Map<MenuItem, number>;
+  /** One page per distinct set of courses; a single page means every package sees the same menu. */
+  pages: PackagePage[];
 };
 
 /**
  * Works out which categories each Party Size package includes, from its description ("Select 3 Desserts",
  * "Includes everything from the 3-Course menu") and add-on categories named after it ("4-Course ... Add-on").
- * Returns null when the packages don't nest (Google Forms can only route each package to a starting page,
- * then pages run in order).
+ * Desserts are only included for 3- and 4-Course packages. Returns null when there are no packages.
  */
 export function packageSections(groups: Map<string, MenuItem[]>): PackageSections | null {
   const packages = groups.get("Party Size");
-  if (!packages || packages.length < 2) return null;
+  if (!packages || packages.length === 0) return null;
   const categories = [...groups.keys()].filter((c) => c !== "Party Size");
   const dessertCategories = categories.filter((category) => /\bdesserts?\b/i.test(category));
   const packageAddOns = new Map(
@@ -81,25 +84,22 @@ export function packageSections(groups: Map<string, MenuItem[]>): PackageSection
     }
   }
 
-  const common = categories.filter((c) => [...resolved.values()].every((set) => set.has(c)));
-
-  const ordered = [...packages].sort((a, b) => resolved.get(b)!.size - resolved.get(a)!.size);
-  for (let i = 1; i < ordered.length; i++) {
-    const larger = resolved.get(ordered[i - 1])!;
-    if (![...resolved.get(ordered[i])!].every((c) => larger.has(c))) return null;
+  const courseRank = (category: string) =>
+    dessertCategories.includes(category) ? 2 : assignedAddOns.has(category) ? 1 : 0;
+  const pages: PackagePage[] = [];
+  for (const pkg of packages) {
+    const set = resolved.get(pkg)!;
+    const pageCategories = categories
+      .filter((c) => set.has(c))
+      .map((c, index) => ({ c, index }))
+      .sort((a, b) => courseRank(a.c) - courseRank(b.c) || a.index - b.index)
+      .map(({ c }) => c);
+    const page = pages.find((p) => p.categories.join("\n") === pageCategories.join("\n"));
+    if (page) page.packages.push(pkg);
+    else pages.push({ title: "", packages: [pkg], categories: pageCategories });
   }
-
-  const sections: PackageSections["sections"] = [];
-  const starts: number[] = [];
-  ordered.forEach((pkg, i) => {
-    starts.push(sections.length);
-    const next = i + 1 < ordered.length ? resolved.get(ordered[i + 1])! : new Set(common);
-    const only = categories.filter((c) => resolved.get(pkg)!.has(c) && !next.has(c));
-    if (only.length) {
-      sections.push({ title: only.map((c) => c.replace(/\s*\(choose\s+\d+\)/i, "").trim()).join(" & "), categories: only });
-    }
-  });
-  if (common.length) sections.push({ title: "Menu selections", categories: common });
-  const targets = new Map(ordered.map((pkg, i) => [pkg, starts[i]]));
-  return { packages, common, sections, targets };
+  for (const page of pages) {
+    page.title = pages.length === 1 ? "Menu selections" : `Menu selections: ${page.packages.map((p) => p.name).join(" / ")}`;
+  }
+  return { packages, pages };
 }
