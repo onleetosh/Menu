@@ -1,4 +1,4 @@
-import type { EventForm, MenuItem } from "./types";
+import type { EventForm, MenuItem } from "../types/menu";
 
 export type EmailResult = { status: "sent" | "skipped"; detail: string };
 

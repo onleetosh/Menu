@@ -1,5 +1,5 @@
 import { kvGet, kvSet } from "./db";
-import type { MenuItem } from "./types";
+import type { MenuItem } from "../types/menu";
 
 const API = "https://api.tripleseat.com";
 

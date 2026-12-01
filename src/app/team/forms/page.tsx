@@ -3,6 +3,7 @@ import { headers } from "next/headers";
 import { listForms, listSubmissions } from "@/lib/db";
 import { countGoogleFormResponses } from "@/lib/google-forms";
 import { tripleseatConnected } from "@/lib/tripleseat";
+import { appBaseUrlFromHeaders } from "@/lib/app-base-url";
 import LogoutButton from "@/components/LogoutButton";
 
 export const dynamic = "force-dynamic";
@@ -28,9 +29,7 @@ export default async function ReviewFormsPage({
     forms.flatMap((form) => (form.googleFormId ? [form.googleFormId] : [])),
   );
   const requestHeaders = await headers();
-  const base =
-    (process.env.APP_BASE_URL || process.env.RENDER_EXTERNAL_URL)?.replace(/\/$/, "") ||
-    `http://${requestHeaders.get("host")}`;
+  const base = appBaseUrlFromHeaders(requestHeaders);
 
   return (
     <div className="space-y-8">

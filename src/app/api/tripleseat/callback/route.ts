@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { TripleseatError, exchangeTripleseatCode } from "@/lib/tripleseat";
-import { appBaseUrl } from "@/lib/validate";
+import { appBaseUrl } from "@/lib/app-base-url";
 
 export const runtime = "nodejs";
 

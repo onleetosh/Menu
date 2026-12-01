@@ -1,5 +1,5 @@
-import type { MenuItem } from "./types";
-import { slugify } from "./menu-parse";
+import type { MenuItem } from "../../../types/menu";
+import { slugify } from "../../../lib/slugify.ts";
 
 export function cleanItems(input: unknown): MenuItem[] {
   if (!Array.isArray(input)) return [];
@@ -25,13 +25,4 @@ export function cleanItems(input: unknown): MenuItem[] {
     });
   }
   return out;
-}
-
-export function appBaseUrl(req: Request): string {
-  const configured = (process.env.APP_BASE_URL || process.env.RENDER_EXTERNAL_URL)?.replace(/\/$/, "");
-  if (configured) return configured;
-  // Behind a proxy (Vercel, preview tunnels) req.url can carry the internal host; prefer the forwarded one.
-  const host = req.headers.get("x-forwarded-host")?.split(",")[0].trim();
-  const proto = req.headers.get("x-forwarded-proto")?.split(",")[0].trim() || "https";
-  return host ? `${proto}://${host}` : new URL(req.url).origin;
 }

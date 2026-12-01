@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import type { MenuItem } from "@/lib/types";
+import type { MenuItem } from "@/types/menu";
 
 export default function GuestForm({ slug, items }: { slug: string; items: MenuItem[] }) {
   const [selected, setSelected] = useState<Set<string>>(new Set());

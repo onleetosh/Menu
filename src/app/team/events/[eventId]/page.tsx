@@ -8,7 +8,7 @@ import {
   listGoogleFormResponses,
   type GoogleFormResponse,
 } from "@/lib/google-forms";
-import type { EventForm, MenuItem } from "@/lib/types";
+import type { EventForm, MenuItem } from "@/types/menu";
 
 export const dynamic = "force-dynamic";
 

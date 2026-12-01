@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import ItemEditor from "./ItemEditor";
-import type { MenuItem, MenuTemplate } from "@/lib/types";
+import type { MenuItem, MenuTemplate } from "@/types/menu";
 
 type Step = "source" | "review" | "done";
 type MenuSource = "excel" | "template";

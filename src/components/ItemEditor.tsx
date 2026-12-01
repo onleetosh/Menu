@@ -1,6 +1,6 @@
 "use client";
 
-import type { MenuItem } from "@/lib/types";
+import type { MenuItem } from "@/types/menu";
 
 type Props = {
   items: MenuItem[];

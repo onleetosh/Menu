@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { TEAM_COOKIE, isValidTeamToken } from "@/lib/session";
+import { TEAM_COOKIE, isValidTeamToken } from "@/lib/auth/session";
 
 export async function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;

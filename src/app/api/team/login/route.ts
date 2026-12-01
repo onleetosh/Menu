@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { TEAM_COOKIE, teamAuthConfigured, teamToken } from "@/lib/session";
+import { TEAM_COOKIE, teamAuthConfigured, teamToken } from "@/lib/auth/session";
 import { clearLoginAttempt, recordLoginAttempts } from "@/lib/db";
 
 const MAX_FAILURES = 5;

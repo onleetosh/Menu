@@ -2,7 +2,7 @@ import { createClient, type Client, type InArgs } from "@libsql/client";
 import fs from "node:fs";
 import path from "node:path";
 import crypto from "node:crypto";
-import type { EventForm, MenuItem, MenuTemplate, Submission } from "./types";
+import type { EventForm, MenuItem, MenuTemplate, Submission } from "../types/menu";
 
 // Production (Vercel): a Turso database via TURSO_DATABASE_URL + TURSO_AUTH_TOKEN.
 // Local development: a SQLite file at DATABASE_PATH (default data/app.db), same schema and queries.

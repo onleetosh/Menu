@@ -1,12 +1,9 @@
-import type { MenuItem } from "./types";
+import type { MenuItem } from "../types/menu";
+import { slugify } from "./slugify.ts";
 
 const PRICE = /\s*(\$\s?\d+(?:[.,]\d{2})?|\d+(?:\.\d{2})?\s?(?:pp|per person)?)\s*$/i;
 const PAGE_MARKER = /^--\s*\d+\s+of\s+\d+\s*--$/i;
 const NOISE = /^(menu|page \d+|\d+|www\.|https?:\/\/|tel|phone|\(?\d{3}\)?[-.\s]\d{3}[-.\s]\d{4})/i;
-
-export function slugify(s: string): string {
-  return s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
-}
 
 function isHeading(line: string): boolean {
   const letters = line.replace(/[^A-Za-z]/g, "");
