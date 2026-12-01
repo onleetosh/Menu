@@ -102,7 +102,7 @@ This approach is a good fit because it streamlines the existing menu selection p
 | Public Google Form | Creates a shareable form for each event; clients submit their menu choices and contact details | MVP |
 | Response review | Reads Google Forms responses live in the team app | MVP |
 | PIN access | A shared team PIN gates team pages and APIs; team members can log out | MVP |
-| Package-based section routing | Routes each package to its own page with its courses in menu order (desserts last, only for 3- and 4-Course packages); choice counts are shown but not enforced | Later |
+| Package-based section routing | Routes compatible nested package menus to the applicable menu sections; choice counts are shown but not enforced | Later |
 | Manual Tripleseat submission | Staff review and send each response to the corresponding Tripleseat event | Later |
 | Automatic Tripleseat submission | Sends selections to Tripleseat automatically when a client submits a form | Later |
 
