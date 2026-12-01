@@ -1,5 +1,6 @@
 import { kvGet, kvSet } from "./db";
 import type { MenuItem } from "../types/menu";
+import { groupByCategory } from "../features/menus/lib/group-by-category.ts";
 
 const API = "https://api.tripleseat.com";
 
@@ -139,8 +140,7 @@ const stripMarkers = (s: string) => s.replaceAll(BLOCK_START, "").replaceAll(BLO
 
 export function formatMenuBlock(items: MenuItem[], rawNotes?: string): string {
   const notes = rawNotes && stripMarkers(rawNotes);
-  const byCat = new Map<string, MenuItem[]>();
-  for (const it of items) byCat.set(it.category || "Menu", [...(byCat.get(it.category || "Menu") ?? []), it]);
+  const byCat = groupByCategory(items);
   const lines = [BLOCK_START, `Submitted via guest menu form on ${new Date().toISOString().slice(0, 10)}`];
   for (const [cat, list] of byCat) {
     lines.push("", `${cat}:`);

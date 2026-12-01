@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import SendToTripleseat from "@/components/SendToTripleseat";
+import { groupByCategory } from "@/features/menus/lib/group-by-category";
 import { getFormByEventId, listSubmissions, listTripleseatSends } from "@/lib/db";
 import {
   GoogleFormsError,
@@ -8,18 +9,9 @@ import {
   listGoogleFormResponses,
   type GoogleFormResponse,
 } from "@/lib/google-forms";
-import type { EventForm, MenuItem } from "@/types/menu";
+import type { EventForm } from "@/types/menu";
 
 export const dynamic = "force-dynamic";
-
-function byCategory(items: MenuItem[]): [string, MenuItem[]][] {
-  const groups = new Map<string, MenuItem[]>();
-  for (const it of items) {
-    const key = it.category || "Menu";
-    groups.set(key, [...(groups.get(key) ?? []), it]);
-  }
-  return [...groups];
-}
 
 const questionLabel = (title: string) => choiceCategory(title) ?? title;
 
@@ -168,7 +160,7 @@ export default async function EventSubmissionsPage({ params }: { params: Promise
               <span className="text-xs text-stone-500">{s.createdAt} UTC</span>
             </div>
             <div className="grid gap-3 sm:grid-cols-2">
-              {byCategory(s.selections).map(([category, items]) => (
+              {[...groupByCategory(s.selections)].map(([category, items]) => (
                 <div key={category}>
                   <h3 className="text-xs font-semibold uppercase text-stone-500">{category}</h3>
                   <ul className="list-disc pl-5 text-sm">

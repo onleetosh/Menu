@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import type { MenuItem } from "@/types/menu";
+import { groupByCategory } from "@/features/menus/lib/group-by-category";
 
 export default function GuestForm({ slug, items }: { slug: string; items: MenuItem[] }) {
   const [selected, setSelected] = useState<Set<string>>(new Set());
@@ -10,14 +11,7 @@ export default function GuestForm({ slug, items }: { slug: string; items: MenuIt
   const [error, setError] = useState("");
   const [done, setDone] = useState<MenuItem[] | null>(null);
 
-  const groups = useMemo(() => {
-    const map = new Map<string, MenuItem[]>();
-    for (const it of items) {
-      const key = it.category || "Menu";
-      map.set(key, [...(map.get(key) ?? []), it]);
-    }
-    return [...map.entries()];
-  }, [items]);
+  const groups = useMemo(() => [...groupByCategory(items)], [items]);
 
   const toggle = (id: string) =>
     setSelected((prev) => {

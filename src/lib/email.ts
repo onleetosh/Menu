@@ -1,4 +1,5 @@
 import type { EventForm, MenuItem } from "../types/menu";
+import { groupByCategory } from "../features/menus/lib/group-by-category.ts";
 
 export type EmailResult = { status: "sent" | "skipped"; detail: string };
 
@@ -13,8 +14,7 @@ export function buildSummary(input: {
   tripleseatDetail: string;
 }) {
   const { form, notes, selections, tripleseatStatus, tripleseatDetail } = input;
-  const groups = new Map<string, MenuItem[]>();
-  for (const it of selections) groups.set(it.category || "Menu", [...(groups.get(it.category || "Menu") ?? []), it]);
+  const groups = groupByCategory(selections);
 
   const subject = `Menu selections for event ${form.eventId}: ${form.title}`;
   const textLines = [
