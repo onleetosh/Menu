@@ -1,5 +1,5 @@
 import Link from "next/link";
-import FormBuilder from "@/components/FormBuilder";
+import FormBuilder from "@/features/menus/components/FormBuilder";
 import { listTemplates } from "@/server/db";
 
 export const dynamic = "force-dynamic";

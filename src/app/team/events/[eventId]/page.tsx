@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import SendToTripleseat from "@/components/SendToTripleseat";
+import TripleseatStatus from "@/features/integrations/tripleseat/components/TripleseatStatus";
 import { groupByCategory } from "@/features/menus/lib/group-by-category";
 import { getFormByEventId, listSubmissions, listTripleseatSends } from "@/server/db";
 import { GoogleFormsError, listGoogleFormResponses } from "@/server/google";
@@ -10,42 +10,6 @@ import type { EventForm } from "@/types/menu";
 export const dynamic = "force-dynamic";
 
 const questionLabel = (title: string) => choiceCategory(title) ?? title;
-
-/** Per-response Tripleseat result plus the "Send to Tripleseat" button (hidden once written). */
-function TripleseatStatus({
-  eventId,
-  responseId,
-  send,
-}: {
-  eventId: string;
-  responseId: string;
-  send?: { status: string; detail: string; sentAt: string };
-}) {
-  const label: Record<string, string> = {
-    updated: "Sent to Tripleseat",
-    dry_run: "Dry run (nothing written to Tripleseat)",
-    failed: "Send failed",
-    sending: "Sending...",
-  };
-  return (
-    <div className="flex flex-wrap items-start justify-between gap-2 border-t border-stone-100 pt-3">
-      <div className="text-xs text-stone-500">
-        {send ? (
-          <>
-            <span className={send.status === "failed" ? "text-red-600" : send.status === "updated" ? "text-emerald-700" : ""}>
-              Tripleseat: {label[send.status] ?? send.status}
-            </span>{" "}
-            · {send.sentAt} UTC
-            {send.detail && <pre className="mt-1 max-w-xl whitespace-pre-wrap font-mono">{send.detail}</pre>}
-          </>
-        ) : (
-          "Tripleseat: not sent yet"
-        )}
-      </div>
-      {send?.status !== "updated" && <SendToTripleseat eventId={eventId} responseId={responseId} />}
-    </div>
-  );
-}
 
 /** Responses for forms made with Google Forms, read live from the Forms API on every page load. */
 async function GoogleResponses({ form }: { form: EventForm & { googleFormId: string } }) {
