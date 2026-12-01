@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { parseMenuWorkbook } from "@/lib/menu-excel";
+import { parseMenuWorkbook } from "@/features/uploads/lib/parse-excel";
 
 export const runtime = "nodejs";
 

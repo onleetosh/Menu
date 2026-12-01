@@ -1,5 +1,5 @@
-import type { MenuItem } from "../types/menu";
-import { slugify } from "./slugify.ts";
+import type { MenuItem } from "../../../types/menu";
+import { slugify } from "../../../lib/slugify.ts";
 
 const PRICE = /\s*(\$\s?\d+(?:[.,]\d{2})?|\d+(?:\.\d{2})?\s?(?:pp|per person)?)\s*$/i;
 const PAGE_MARKER = /^--\s*\d+\s+of\s+\d+\s*--$/i;

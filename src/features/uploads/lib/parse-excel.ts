@@ -1,5 +1,5 @@
 import * as XLSX from "xlsx";
-import type { MenuItem } from "../types/menu";
+import type { MenuItem } from "../../../types/menu";
 
 const MAX_ROWS_PER_SHEET = 1000;
 const PLACEHOLDER = /^(?:[-–—]+|n\/a|none)$/i;
